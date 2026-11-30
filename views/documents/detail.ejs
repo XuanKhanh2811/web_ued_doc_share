@@ -1,0 +1,126 @@
+<%- include('../partials/header') %>
+
+<div class="mb-3">
+  <a href="/" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Quay lại kho tài liệu</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <span class="badge bg-primary"><%= doc.ma_hoc_phan %> - <%= doc.ten_hoc_phan %></span>
+          <span class="badge bg-info text-dark"><%= doc.ten_loai %></span>
+          <span class="badge bg-danger"><%= doc.dinh_dang_tep %></span>
+          <% if (doc.trang_thai_duyet === 'PENDING') { %>
+            <span class="badge bg-warning text-dark">Đang chờ duyệt</span>
+          <% } else if (doc.trang_thai_duyet === 'APPROVED') { %>
+            <span class="badge bg-success">Đã kiểm duyệt</span>
+          <% } %>
+        </div>
+
+        <h3 class="fw-bold mb-3"><%= doc.tieu_de %></h3>
+        <p class="text-secondary"><%= doc.mo_ta || 'Không có mô tả chi tiết cho tài liệu này.' %></p>
+
+        <div class="row g-2 bg-light rounded-3 p-3 my-3 small">
+          <div class="col-sm-6"><strong>Người đóng góp:</strong> <%= doc.ten_nguoi_dang %> (<%= doc.lop_sinh_hoat || 'UED' %>)</div>
+          <div class="col-sm-6"><strong>Học kỳ:</strong> <%= doc.ten_hoc_ky %></div>
+          <div class="col-sm-6"><strong>Dung lượng tệp:</strong> <%= (doc.dung_luong_byte / (1024 * 1024)).toFixed(2) %> MB</div>
+          <div class="col-sm-6"><strong>Ngày đăng:</strong> <%= new Date(doc.ngay_dang).toLocaleDateString('vi-VN') %></div>
+          <div class="col-sm-6"><strong>Lượt xem / Tải:</strong> <%= doc.luot_xem %> xem · <%= doc.luot_tai %> tải</div>
+          <div class="col-sm-6"><strong>Đánh giá trung bình:</strong> <span class="text-warning fw-bold">★ <%= Number(doc.diem_danh_gia_tb).toFixed(2) %>/5</span> (<%= doc.tong_luot_danh_gia %> lượt)</div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a href="/documents/<%= doc.id_tai_lieu %>/download" class="btn btn-primary fw-semibold px-4">
+            <i class="bi bi-download me-2"></i>Tải tài liệu về máy
+          </a>
+          <% if (doc.dinh_dang_tep === 'PDF') { %>
+            <a href="<%= doc.duong_dan_tep %>" target="_blank" class="btn btn-outline-secondary">
+              <i class="bi bi-eye me-1"></i>Xem trực tiếp PDF
+            </a>
+          <% } %>
+          <% if (currentUser) { %>
+            <form action="/documents/<%= doc.id_tai_lieu %>/bookmark" method="POST" class="d-inline">
+              <button type="submit" class="btn <%= bookmarked ? 'btn-warning' : 'btn-outline-warning text-dark' %>">
+                <i class="bi <%= bookmarked ? 'bi-bookmark-check-fill' : 'bi-bookmark-plus' %> me-1"></i>
+                <%= bookmarked ? 'Đã lưu trong Tủ sách' : 'Lưu vào Tủ sách' %>
+              </button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Khu vực Bình luận -->
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-chat-dots me-2 text-primary"></i>Thảo luận & Hỏi đáp (<%= comments.length %>)</h5>
+
+        <% if (currentUser) { %>
+          <form action="/documents/<%= doc.id_tai_lieu %>/comments" method="POST" class="mb-4">
+            <div class="mb-2">
+              <textarea name="noi_dung" rows="2" class="form-control" placeholder="Đặt câu hỏi hoặc chia sẻ ghi chú ôn tập về tài liệu này..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm fw-semibold">Gửi bình luận</button>
+          </form>
+        <% } else { %>
+          <div class="alert alert-light border small">
+            Vui lòng <a href="/login">đăng nhập</a> để tham gia bình luận và đánh giá tài liệu.
+          </div>
+        <% } %>
+
+        <% if (comments.length === 0) { %>
+          <p class="text-muted small mb-0">Chưa có bình luận nào. Hãy là người đầu tiên thảo luận!</p>
+        <% } else { %>
+          <div class="vstack gap-3">
+            <% comments.forEach(c => { %>
+              <div class="p-3 bg-light rounded-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <div>
+                    <strong class="small"><%= c.ho_ten %></strong>
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1"><%= c.lop_sinh_hoat || c.ma_vai_tro %></span>
+                  </div>
+                  <small class="text-muted"><%= new Date(c.ngay_tao).toLocaleString('vi-VN') %></small>
+                </div>
+                <p class="mb-0 small"><%= c.noi_dung %></p>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cột phải: Đánh giá chất lượng -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Đánh giá chất lượng học liệu</h6>
+        <% if (currentUser) { %>
+          <form action="/documents/<%= doc.id_tai_lieu %>/rate" method="POST">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Mức độ hữu ích</label>
+              <select name="so_sao" class="form-select">
+                <option value="5">★★★★★ (5 sao - Rất hữu ích)</option>
+                <option value="4">★★★★☆ (4 sao - Tốt)</option>
+                <option value="3">★★★☆☆ (3 sao - Khá)</option>
+                <option value="2">★★☆☆☆ (2 sao - Trung bình)</option>
+                <option value="1">★☆☆☆☆ (1 sao - Cần cải thiện)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Nhận xét ngắn</label>
+              <input type="text" name="nhan_xet" class="form-control form-control-sm" placeholder="Nội dung bám sát đề cương...">
+            </div>
+            <button type="submit" class="btn btn-warning w-100 fw-semibold btn-sm">Gửi đánh giá</button>
+          </form>
+        <% } else { %>
+          <p class="text-muted small mb-0">Đăng nhập để chấm điểm sao cho tài liệu này.</p>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

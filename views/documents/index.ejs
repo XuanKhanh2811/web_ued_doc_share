@@ -1,0 +1,139 @@
+<%- include('../partials/header') %>
+
+<!-- Banner & Thống kê nhanh -->
+<div class="p-4 mb-4 bg-white rounded-4 shadow-sm border-start border-4 border-primary">
+  <div class="row align-items-center">
+    <div class="col-lg-8">
+      <h3 class="fw-bold text-primary mb-1">Kho Tài Liệu Học Tập Theo Học Phần — CNTT UED</h3>
+      <p class="text-muted mb-3">Tra cứu slide bài giảng, đề thi các khóa trước và báo cáo đồ án được phân loại chuẩn theo từng học phần.</p>
+      <div class="d-flex flex-wrap gap-3 small">
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">
+          <i class="bi bi-file-earmark-text me-1"></i><strong><%= stats.totalDocs %></strong> Tài liệu
+        </span>
+        <span class="badge bg-success bg-opacity-10 text-success px-3 py-2">
+          <i class="bi bi-book me-1"></i><strong><%= stats.totalCourses %></strong> Học phần
+        </span>
+        <span class="badge bg-info bg-opacity-10 text-dark px-3 py-2">
+          <i class="bi bi-download me-1"></i><strong><%= stats.totalDownloads %></strong> Lượt tải
+        </span>
+        <span class="badge bg-secondary bg-opacity-10 text-secondary px-3 py-2">
+          <i class="bi bi-people me-1"></i><strong><%= stats.totalUsers %></strong> Thành viên
+        </span>
+      </div>
+    </div>
+    <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+      <a href="/documents/upload" class="btn btn-primary btn-lg fw-semibold shadow-sm">
+        <i class="bi bi-cloud-arrow-up-fill me-2"></i>Chia sẻ tài liệu ngay
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Bộ lọc & Tìm kiếm -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body">
+    <form action="/" method="GET" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold text-muted">Từ khóa tìm kiếm</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" value="<%= filters.q %>" class="form-control" placeholder="Tên tài liệu, mã học phần, nội dung...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold text-muted">Học phần</label>
+        <select name="hoc_phan" class="form-select">
+          <option value="">-- Tất cả học phần --</option>
+          <% courses.forEach(c => { %>
+            <option value="<%= c.id_hoc_phan %>" <%= String(filters.hoc_phan) === String(c.id_hoc_phan) ? 'selected' : '' %>>
+              <%= c.ma_hoc_phan %> - <%= c.ten_hoc_phan %> (<%= c.so_tai_lieu %>)
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold text-muted">Loại tài liệu</label>
+        <select name="loai" class="form-select">
+          <option value="">-- Tất cả loại --</option>
+          <% docTypes.forEach(t => { %>
+            <option value="<%= t.id_loai %>" <%= String(filters.loai) === String(t.id_loai) ? 'selected' : '' %>>
+              <%= t.ten_loai %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">Lọc</button>
+        <a href="/" class="btn btn-outline-secondary" title="Đặt lại"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Danh sách tài liệu -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0">Danh sách học liệu (<%= documents.length %>)</h5>
+</div>
+
+<% if (documents.length === 0) { %>
+  <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+    <i class="bi bi-folder2-open fs-1 text-muted mb-2"></i>
+    <h6 class="fw-bold">Chưa tìm thấy tài liệu phù hợp</h6>
+    <p class="text-muted small mb-3">Thử thay đổi bộ lọc học phần hoặc trở thành người đầu tiên đóng góp tài liệu cho môn học này.</p>
+    <div>
+      <a href="/documents/upload" class="btn btn-primary btn-sm">Tải tài liệu lên</a>
+    </div>
+  </div>
+<% } else { %>
+  <div class="row g-3">
+    <% documents.forEach(doc => { %>
+      <div class="col-md-6 col-lg-4">
+        <div class="card card-doc shadow-sm h-100">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+              <span class="badge bg-primary bg-opacity-10 text-primary">
+                <%= doc.ma_hoc_phan %> - <%= doc.ten_loai %>
+              </span>
+              <div class="d-flex gap-1">
+                <% if (doc.trang_thai_duyet === 'PENDING') { %>
+                  <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                <% } %>
+                <span class="badge bg-danger badge-ext"><%= doc.dinh_dang_tep %></span>
+              </div>
+            </div>
+
+            <h6 class="fw-bold mb-1">
+              <a href="/documents/<%= doc.id_tai_lieu %>" class="text-dark text-decoration-none">
+                <%= doc.tieu_de %>
+              </a>
+            </h6>
+            <div class="text-primary small fw-semibold mb-2"><%= doc.ten_hoc_phan %></div>
+            <p class="text-muted small flex-grow-1 mb-3">
+              <%= doc.mo_ta ? (doc.mo_ta.length > 110 ? doc.mo_ta.slice(0, 110) + '...' : doc.mo_ta) : 'Tài liệu học tập phục vụ ôn tập và thực hành học phần.' %>
+            </p>
+
+            <div class="border-top pt-2 small text-muted d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-person me-1"></i><%= doc.ten_nguoi_dang %></span>
+              <span>
+                <i class="bi bi-eye me-1"></i><%= doc.luot_xem %>
+                <i class="bi bi-download ms-2 me-1"></i><%= doc.luot_tai %>
+                <i class="bi bi-star-fill text-warning ms-2 me-1"></i><%= Number(doc.diem_danh_gia_tb).toFixed(1) %>
+              </span>
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+              <a href="/documents/<%= doc.id_tai_lieu %>" class="btn btn-outline-primary btn-sm flex-grow-1">
+                Xem chi tiết
+              </a>
+              <a href="/documents/<%= doc.id_tai_lieu %>/download" class="btn btn-primary btn-sm">
+                <i class="bi bi-download"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,145 @@
+<%- include('../partials/header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-1"><i class="bi bi-shield-check text-primary me-2"></i>Quản trị & Kiểm duyệt Học liệu</h4>
+    <p class="text-muted small mb-0">Duyệt tài liệu sinh viên đóng góp và quản lý danh mục học phần đào tạo.</p>
+  </div>
+  <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+    <i class="bi bi-plus-circle me-1"></i>Thêm học phần mới
+  </button>
+</div>
+
+<!-- Thống kê -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="small text-muted">Tổng tài liệu</div>
+      <div class="fs-4 fw-bold text-primary"><%= stats.totalDocs %></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="small text-muted">Đang chờ duyệt</div>
+      <div class="fs-4 fw-bold text-warning"><%= stats.pendingDocs %></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="small text-muted">Học phần CNTT</div>
+      <div class="fs-4 fw-bold text-success"><%= stats.totalCourses %></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="small text-muted">Tài khoản hệ thống</div>
+      <div class="fs-4 fw-bold text-dark"><%= stats.totalUsers %></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bảng kiểm duyệt tài liệu -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-header bg-white py-3">
+    <h6 class="fw-bold mb-0">Danh sách Tài liệu trên Hệ thống</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Tiêu đề & Học phần</th>
+          <th>Người đăng</th>
+          <th>Trạng thái</th>
+          <th class="text-end">Kiểm duyệt & Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% documents.forEach(doc => { %>
+          <tr>
+            <td>#<%= doc.id_tai_lieu %></td>
+            <td>
+              <a href="/documents/<%= doc.id_tai_lieu %>" class="fw-bold text-decoration-none text-dark"><%= doc.tieu_de %></a>
+              <div class="text-muted"><%= doc.ma_hoc_phan %> - <%= doc.ten_hoc_phan %> (<%= doc.dinh_dang_tep %>)</div>
+            </td>
+            <td><%= doc.ten_nguoi_dang %></td>
+            <td>
+              <% if (doc.trang_thai_duyet === 'PENDING') { %>
+                <span class="badge bg-warning text-dark">PENDING</span>
+              <% } else if (doc.trang_thai_duyet === 'APPROVED') { %>
+                <span class="badge bg-success">APPROVED</span>
+              <% } else if (doc.trang_thai_duyet === 'REJECTED') { %>
+                <span class="badge bg-danger">REJECTED</span>
+              <% } else { %>
+                <span class="badge bg-secondary">HIDDEN</span>
+              <% } %>
+            </td>
+            <td class="text-end text-nowrap">
+              <% if (doc.trang_thai_duyet !== 'APPROVED') { %>
+                <form action="/admin/documents/<%= doc.id_tai_lieu %>/moderate" method="POST" class="d-inline">
+                  <input type="hidden" name="hanh_dong" value="APPROVED">
+                  <button type="submit" class="btn btn-success btn-sm">Duyệt</button>
+                </form>
+              <% } %>
+              <% if (doc.trang_thai_duyet === 'PENDING') { %>
+                <form action="/admin/documents/<%= doc.id_tai_lieu %>/moderate" method="POST" class="d-inline">
+                  <input type="hidden" name="hanh_dong" value="REJECTED">
+                  <button type="submit" class="btn btn-outline-warning text-dark btn-sm">Từ chối</button>
+                </form>
+              <% } %>
+              <form action="/admin/documents/<%= doc.id_tai_lieu %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Xóa vĩnh viễn tài liệu này?');">
+                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Thêm Học Phần -->
+<div class="modal fade" id="addCourseModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form action="/admin/courses" method="POST" class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold">Thêm Học Phần Mới</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Học kỳ đào tạo</label>
+          <select name="id_hoc_ky" class="form-select">
+            <% semesters.forEach(hk => { %>
+              <option value="<%= hk.id_hoc_ky %>"><%= hk.ten_hoc_ky %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-5">
+            <label class="form-label small fw-semibold">Mã học phần *</label>
+            <input type="text" name="ma_hoc_phan" class="form-control" placeholder="CNTT320" required>
+          </div>
+          <div class="col-7">
+            <label class="form-label small fw-semibold">Số tín chỉ</label>
+            <input type="number" name="so_tin_chi" class="form-control" value="3" min="1" max="10">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Tên học phần *</label>
+          <input type="text" name="ten_hoc_phan" class="form-control" placeholder="Lập trình Web Nâng cao" required>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold">Mô tả tóm tắt</label>
+          <textarea name="mo_ta" rows="2" class="form-control"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+        <button type="submit" class="btn btn-primary btn-sm fw-semibold">Lưu học phần</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

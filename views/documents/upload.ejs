@@ -1,0 +1,59 @@
+<%- include('../partials/header') %>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h4 class="fw-bold mb-1"><i class="bi bi-cloud-arrow-up-fill text-primary me-2"></i>Đóng góp Tài liệu Học tập</h4>
+        <p class="text-muted small mb-4">Chia sẻ slide, đề thi, tài liệu ôn tập đúng học phần để hỗ trợ cộng đồng sinh viên CNTT UED.</p>
+
+        <form action="/documents/upload" method="POST" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tiêu đề tài liệu <span class="text-danger">*</span></label>
+            <input type="text" name="tieu_de" class="form-control" placeholder="Ví dụ: Đề thi cuối kỳ Hệ quản trị CSDL 2025 kèm đáp án" required>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-7">
+              <label class="form-label fw-semibold">Thuộc học phần <span class="text-danger">*</span></label>
+              <select name="id_hoc_phan" class="form-select" required>
+                <option value="">-- Chọn học phần --</option>
+                <% courses.forEach(c => { %>
+                  <option value="<%= c.id_hoc_phan %>"><%= c.ma_hoc_phan %> - <%= c.ten_hoc_phan %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Loại tài liệu <span class="text-danger">*</span></label>
+              <select name="id_loai" class="form-select" required>
+                <% docTypes.forEach(t => { %>
+                  <option value="<%= t.id_loai %>"><%= t.ten_loai %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Mô tả tóm tắt nội dung</label>
+            <textarea name="mo_ta" rows="3" class="form-control" placeholder="Ghi chú chương học, giảng viên giảng dạy, nội dung trọng tâm..."></textarea>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Chọn tệp đính kèm <span class="text-danger">*</span></label>
+            <input type="file" name="tai_lieu_file" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.txt" required>
+            <div class="form-text">Định dạng hỗ trợ: PDF, DOCX, PPTX, XLSX, ZIP/RAR, TXT. Dung lượng tối đa 25MB.</div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="/" class="btn btn-outline-secondary">Hủy bỏ</a>
+            <button type="submit" class="btn btn-primary fw-semibold px-4">
+              <i class="bi bi-upload me-1"></i>Tải lên hệ thống
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
