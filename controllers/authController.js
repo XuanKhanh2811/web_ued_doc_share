@@ -6,11 +6,17 @@ exports.showLogin = (req, res) => {
 };
 
 exports.login = async (req, res) => {
-  const { email, password } = req.body;
+  const email = (req.body.email || '').trim().toLowerCase();
+  const password = req.body.password || '';
   try {
-    const user = await userModel.findByEmail((email || '').trim());
+    const user = await userModel.findByEmail(email);
     if (!user) {
-      await userModel.logLoginAttempt({ email, status: 'FAILED', ip: req.ip, userAgent: req.headers['user-agent'] });
+      await userModel.logLoginAttempt({
+        email,
+        status: 'FAILED',
+        ip: req.ip,
+        userAgent: req.headers['user-agent']
+      });
       req.session.flashError = 'Email không tồn tại trong hệ thống.';
       return res.redirect('/login');
     }
@@ -20,8 +26,15 @@ exports.login = async (req, res) => {
       return res.redirect('/login');
     }
 
-    const valid = userModel.verifyPassword(password || '', user.mat_khau_hash);
+    if (user.khoa_den_luc && new Date(user.khoa_den_luc) > new Date()) {
+      const unlockTime = new Date(user.khoa_den_luc).toLocaleTimeString('vi-VN');
+      req.session.flashError = `Tài khoản tạm thời bị khóa do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau ${unlockTime}.`;
+      return res.redirect('/login');
+    }
+
+    const valid = userModel.verifyPassword(password, user.mat_khau_hash);
     if (!valid) {
+      const failures = await userModel.recordFailedLogin(user.id_tai_khoan, user.so_lan_sai);
       await userModel.logLoginAttempt({
         id_tai_khoan: user.id_tai_khoan,
         email,
@@ -29,11 +42,16 @@ exports.login = async (req, res) => {
         ip: req.ip,
         userAgent: req.headers['user-agent']
       });
-      req.session.flashError = 'Mật khẩu không chính xác.';
+      req.session.flashError =
+        failures >= 5
+          ? 'Bạn đã nhập sai mật khẩu 5 lần. Tài khoản tạm khóa trong 5 phút.'
+          : 'Mật khẩu không chính xác.';
       return res.redirect('/login');
     }
 
-    req.session.user = {
+    await userModel.resetLoginFailures(user.id_tai_khoan);
+
+    const sessionUser = {
       id_tai_khoan: user.id_tai_khoan,
       email: user.email,
       ma_vai_tro: user.ma_vai_tro,
@@ -51,8 +69,16 @@ exports.login = async (req, res) => {
       userAgent: req.headers['user-agent']
     });
 
-    req.session.flashSuccess = `Chào mừng ${req.session.user.ho_ten} quay trở lại UED DocShare!`;
-    res.redirect('/');
+    req.session.regenerate((regenErr) => {
+      if (regenErr) {
+        req.session.user = sessionUser;
+        req.session.flashSuccess = `Chào mừng ${sessionUser.ho_ten} quay trở lại UED DocShare!`;
+        return res.redirect('/');
+      }
+      req.session.user = sessionUser;
+      req.session.flashSuccess = `Chào mừng ${sessionUser.ho_ten} quay trở lại UED DocShare!`;
+      res.redirect('/');
+    });
   } catch (err) {
     console.error(err);
     req.session.flashError = 'Lỗi kết nối cơ sở dữ liệu khi đăng nhập.';
@@ -66,12 +92,28 @@ exports.showRegister = (req, res) => {
 };
 
 exports.register = async (req, res) => {
-  const { ho_ten, ma_sinh_vien, lop_sinh_hoat, email, password, confirm_password } = req.body;
+  const {
+    ho_ten,
+    ma_sinh_vien,
+    lop_sinh_hoat,
+    khoa_hoc,
+    chuyen_nganh,
+    email,
+    password,
+    confirm_password
+  } = req.body;
   try {
     if (!ho_ten || !ma_sinh_vien || !lop_sinh_hoat || !email || !password) {
       req.session.flashError = 'Vui lòng điền đầy đủ tất cả các trường bắt buộc.';
       return res.redirect('/register');
     }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      req.session.flashError = 'Địa chỉ email không hợp lệ.';
+      return res.redirect('/register');
+    }
+
     if (password !== confirm_password) {
       req.session.flashError = 'Mật khẩu xác nhận không khớp.';
       return res.redirect('/register');
@@ -81,18 +123,20 @@ exports.register = async (req, res) => {
       return res.redirect('/register');
     }
 
-    const existing = await userModel.findByEmail(email.trim());
+    const existing = await userModel.findByEmail(cleanEmail);
     if (existing) {
       req.session.flashError = 'Email này đã được đăng ký tài khoản.';
       return res.redirect('/register');
     }
 
     await userModel.createStudentAccount({
-      email: email.trim(),
+      email: cleanEmail,
       password,
       ma_sinh_vien,
       ho_ten,
-      lop_sinh_hoat
+      lop_sinh_hoat,
+      khoa_hoc,
+      chuyen_nganh
     });
 
     req.session.flashSuccess = 'Đăng ký tài khoản thành công! Hãy đăng nhập để bắt đầu chia sẻ tài liệu.';

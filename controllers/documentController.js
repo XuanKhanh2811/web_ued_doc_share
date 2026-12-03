@@ -2,17 +2,59 @@ const path = require('path');
 const fs = require('fs');
 const courseModel = require('../models/courseModel');
 const documentModel = require('../models/documentModel');
+const { extractPptxOutline, sanitizePptxBuffer } = require('../utils/pptxExtractor');
+
+const UPLOADS_ROOT = path.resolve(__dirname, '..', 'public', 'uploads');
+
+const PREVIEW_MIME_TYPES = {
+  PDF: 'application/pdf',
+  PPTX: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  PPT: 'application/vnd.ms-powerpoint',
+  DOCX: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  DOC: 'application/msword',
+  XLSX: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  XLS: 'application/vnd.ms-excel',
+  TXT: 'text/plain; charset=utf-8'
+};
+
+function resolveDocumentFilePath(doc) {
+  if (!doc || !doc.duong_dan_tep) return null;
+  const rel = doc.duong_dan_tep.replace(/^\/+/, '');
+  const resolved = path.resolve(__dirname, '..', 'public', rel);
+  if (!resolved.startsWith(UPLOADS_ROOT + path.sep) && resolved !== UPLOADS_ROOT) {
+    return null;
+  }
+  return resolved;
+}
+
+function cleanupUploadedFile(file) {
+  if (file && file.path) {
+    fs.promises.unlink(file.path).catch(() => {});
+  }
+}
 
 exports.index = async (req, res) => {
   try {
-    const { q = '', hoc_phan = '', loai = '' } = req.query;
-    const [courses, docTypes, documents, stats] = await Promise.all([
+    const {
+      q = '',
+      hoc_phan = '',
+      loai = '',
+      dinh_dang = '',
+      sort = 'newest',
+      page = '1'
+    } = req.query;
+
+    const [courses, docTypes, searchResult, stats] = await Promise.all([
       courseModel.getAllCourses(),
       courseModel.getAllDocTypes(),
       documentModel.searchDocuments({
         q,
         id_hoc_phan: hoc_phan,
         id_loai: loai,
+        dinh_dang,
+        sort,
+        page: Number(page) || 1,
+        limit: 12,
         currentUser: req.session.user
       }),
       documentModel.getSystemStats()
@@ -22,9 +64,14 @@ exports.index = async (req, res) => {
       title: 'Kho Học Liệu CNTT - UED DocShare',
       courses,
       docTypes,
-      documents,
+      documents: searchResult.rows,
+      pagination: {
+        page: searchResult.page,
+        totalPages: searchResult.totalPages,
+        totalItems: searchResult.totalItems
+      },
       stats,
-      filters: { q, hoc_phan, loai }
+      filters: { q, hoc_phan, loai, dinh_dang, sort }
     });
   } catch (err) {
     console.error(err);
@@ -57,8 +104,9 @@ exports.uploadDocument = async (req, res) => {
       return res.redirect('/documents/upload');
     }
 
-    const { tieu_de, id_hoc_phan, id_loai, mo_ta } = req.body;
-    if (!tieu_de || !id_hoc_phan || !id_loai) {
+    const { tieu_de, id_hoc_phan, id_loai, mo_ta, tu_khoa } = req.body;
+    if (!tieu_de || !tieu_de.trim() || !id_hoc_phan || !id_loai) {
+      cleanupUploadedFile(req.file);
       req.session.flashError = 'Vui lòng nhập tiêu đề, chọn học phần và loại tài liệu.';
       return res.redirect('/documents/upload');
     }
@@ -75,6 +123,7 @@ exports.uploadDocument = async (req, res) => {
       isStaff,
       tieu_de,
       mo_ta,
+      tu_khoa,
       duong_dan_tep: relativePath,
       dinh_dang_tep: ext.slice(0, 15),
       dung_luong_byte: req.file.size
@@ -86,6 +135,7 @@ exports.uploadDocument = async (req, res) => {
         : 'Tải lên thành công! Tài liệu của bạn đang chờ Kiểm duyệt viên/Admin duyệt công khai.';
     res.redirect('/');
   } catch (err) {
+    cleanupUploadedFile(req.file);
     console.error(err);
     req.session.flashError = 'Lỗi khi lưu tài liệu: ' + err.message;
     res.redirect('/documents/upload');
@@ -101,25 +151,112 @@ exports.detail = async (req, res) => {
       return res.redirect('/');
     }
 
+    if (!documentModel.canViewDocument(doc, req.session.user)) {
+      req.session.flashError = 'Tài liệu này đang chờ kiểm duyệt hoặc không khả dụng công khai.';
+      return res.redirect('/');
+    }
+
     await documentModel.incrementViews(id);
     doc.luot_xem += 1;
 
     const userId = req.session.user ? req.session.user.id_tai_khoan : null;
-    const [comments, bookmarked] = await Promise.all([
+    const [comments, ratings, userRating, bookmarked, tags] = await Promise.all([
       documentModel.getComments(id),
-      documentModel.isBookmarked(userId, id)
+      documentModel.getRatings(id),
+      documentModel.getUserRating(userId, id),
+      documentModel.isBookmarked(userId, id),
+      documentModel.getTagsForDocument(id)
     ]);
+
+    const filePath = resolveDocumentFilePath(doc);
+    const fileExists = Boolean(filePath && fs.existsSync(filePath));
+    let txtPreview = null;
+    if (fileExists && doc.dinh_dang_tep === 'TXT') {
+      try {
+        const raw = await fs.promises.readFile(filePath, 'utf8');
+        txtPreview = raw.length > 65536 ? `${raw.slice(0, 65536)}\n\n... (Đã rút gọn để hiển thị xem trước)` : raw;
+      } catch (e) {
+        txtPreview = null;
+      }
+    }
 
     res.render('documents/detail', {
       title: `${doc.tieu_de} - UED DocShare`,
       doc,
       comments,
-      bookmarked
+      ratings,
+      userRating,
+      bookmarked,
+      tags,
+      fileExists,
+      txtPreview
     });
   } catch (err) {
     console.error(err);
     req.session.flashError = 'Không thể mở chi tiết tài liệu.';
     res.redirect('/');
+  }
+};
+
+exports.previewFile = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const doc = await documentModel.getDocumentById(id);
+    if (!doc) {
+      return res.status(404).send('Không tìm thấy tài liệu.');
+    }
+    if (!documentModel.canViewDocument(doc, req.session.user)) {
+      return res.status(403).send('Bạn không có quyền xem tài liệu này.');
+    }
+
+    const filePath = resolveDocumentFilePath(doc);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).send('Tệp vật lý không tồn tại trên máy chủ.');
+    }
+
+    const ext = (doc.dinh_dang_tep || '').toUpperCase();
+    const mimeType = PREVIEW_MIME_TYPES[ext] || 'application/octet-stream';
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    if (ext === 'PPTX' && req.query.viewer === '1') {
+      const rawBuf = await fs.promises.readFile(filePath);
+      const cleanBuf = await sanitizePptxBuffer(rawBuf);
+      return res.send(cleanBuf);
+    }
+
+    return res.sendFile(filePath);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Không thể phát tệp xem trước.');
+  }
+};
+
+exports.pptxOutline = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const doc = await documentModel.getDocumentById(id);
+    if (!doc) {
+      return res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
+    }
+    if (!documentModel.canViewDocument(doc, req.session.user)) {
+      return res.status(403).json({ ok: false, message: 'Bạn không có quyền truy cập tài liệu này.' });
+    }
+    if ((doc.dinh_dang_tep || '').toUpperCase() !== 'PPTX') {
+      return res.status(400).json({ ok: false, message: 'Tài liệu không phải định dạng PPTX.' });
+    }
+
+    const filePath = resolveDocumentFilePath(doc);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ ok: false, message: 'Tệp PPTX không tồn tại trên máy chủ.' });
+    }
+
+    const outline = await extractPptxOutline(filePath);
+    res.json({ ok: true, ...outline });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ ok: false, message: 'Không thể trích xuất nội dung slide từ tệp PPTX.' });
   }
 };
 
@@ -132,11 +269,15 @@ exports.download = async (req, res) => {
       return res.redirect('/');
     }
 
-    const userId = req.session.user ? req.session.user.id_tai_khoan : null;
-    await documentModel.recordDownload(id, userId, req.ip);
+    if (!documentModel.canViewDocument(doc, req.session.user)) {
+      req.session.flashError = 'Tài liệu này đang chờ kiểm duyệt hoặc không khả dụng công khai.';
+      return res.redirect('/');
+    }
 
-    const filePath = path.join(__dirname, '..', 'public', doc.duong_dan_tep.replace(/^\//, ''));
-    if (fs.existsSync(filePath)) {
+    const filePath = resolveDocumentFilePath(doc);
+    if (filePath && fs.existsSync(filePath)) {
+      const userId = req.session.user ? req.session.user.id_tai_khoan : null;
+      await documentModel.recordDownload(id, userId, req.ip);
       const downloadName = `${doc.ma_hoc_phan}_${doc.tieu_de.replace(/[^a-zA-Z0-9\u00C0-\u1EF9_-]+/g, '_')}.${doc.dinh_dang_tep.toLowerCase()}`;
       return res.download(filePath, downloadName);
     }
@@ -154,6 +295,11 @@ exports.postComment = async (req, res) => {
   const id = Number(req.params.id);
   const { noi_dung } = req.body;
   try {
+    const doc = await documentModel.getDocumentById(id);
+    if (!doc || !documentModel.canViewDocument(doc, req.session.user)) {
+      req.session.flashError = 'Không thể bình luận trên tài liệu này.';
+      return res.redirect('/');
+    }
     if (!noi_dung || !noi_dung.trim()) {
       req.session.flashError = 'Nội dung bình luận không được để trống.';
       return res.redirect(`/documents/${id}`);
@@ -176,10 +322,16 @@ exports.postRating = async (req, res) => {
   const id = Number(req.params.id);
   const { so_sao, nhan_xet } = req.body;
   try {
+    const doc = await documentModel.getDocumentById(id);
+    if (!doc || !documentModel.canViewDocument(doc, req.session.user)) {
+      req.session.flashError = 'Không thể đánh giá tài liệu này.';
+      return res.redirect('/');
+    }
+    const stars = Math.min(5, Math.max(1, parseInt(so_sao, 10) || 5));
     await documentModel.rateDocument({
       id_tai_lieu: id,
       id_tai_khoan: req.session.user.id_tai_khoan,
-      so_sao: Number(so_sao) || 5,
+      so_sao: stars,
       nhan_xet
     });
     req.session.flashSuccess = 'Cảm ơn bạn đã đánh giá chất lượng tài liệu!';
@@ -195,6 +347,11 @@ exports.toggleBookmark = async (req, res) => {
   const id = Number(req.params.id);
   const { ghi_chu_on_tap } = req.body;
   try {
+    const doc = await documentModel.getDocumentById(id);
+    if (!doc || !documentModel.canViewDocument(doc, req.session.user)) {
+      req.session.flashError = 'Không thể lưu tài liệu này.';
+      return res.redirect('/');
+    }
     const added = await documentModel.toggleBookmark(
       req.session.user.id_tai_khoan,
       id,
@@ -208,6 +365,20 @@ exports.toggleBookmark = async (req, res) => {
     console.error(err);
     req.session.flashError = 'Lỗi cập nhật tủ sách cá nhân.';
     res.redirect(`/documents/${id}`);
+  }
+};
+
+exports.updateBookmarkNote = async (req, res) => {
+  const id = Number(req.params.id);
+  const { ghi_chu_on_tap } = req.body;
+  try {
+    await documentModel.updateBookmarkNote(req.session.user.id_tai_khoan, id, ghi_chu_on_tap);
+    req.session.flashSuccess = 'Đã cập nhật ghi chú ôn tập.';
+    res.redirect('/bookshelf');
+  } catch (err) {
+    console.error(err);
+    req.session.flashError = 'Không thể cập nhật ghi chú.';
+    res.redirect('/bookshelf');
   }
 };
 

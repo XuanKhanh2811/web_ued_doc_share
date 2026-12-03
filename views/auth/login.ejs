@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
 
 <div class="row justify-content-center mt-4">
-  <div class="col-md-5">
+  <div class="col-md-6 col-lg-5">
     <div class="card shadow-sm border-0 rounded-4">
       <div class="card-body p-4">
         <div class="text-center mb-4">
@@ -15,11 +15,11 @@
         <form action="/login" method="POST">
           <div class="mb-3">
             <label class="form-label fw-semibold">Email sinh viên / giảng viên</label>
-            <input type="email" name="email" class="form-control" placeholder="sv1.24cntt1@ued.udn.vn" required>
+            <input type="email" id="loginEmail" name="email" class="form-control" placeholder="sv1.24cntt1@ued.udn.vn" required>
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Mật khẩu</label>
-            <input type="password" name="password" class="form-control" placeholder="Nhập mật khẩu" required>
+            <input type="password" id="loginPassword" name="password" class="form-control" placeholder="Nhập mật khẩu" required>
           </div>
           <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
             <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập hệ thống
@@ -27,12 +27,17 @@
         </form>
 
         <div class="mt-4 p-3 bg-light rounded-3 small">
-          <div class="fw-semibold text-secondary mb-1"><i class="bi bi-info-circle me-1"></i>Tài khoản mẫu có sẵn (Mật khẩu: <code>123456</code>):</div>
-          <ul class="mb-0 ps-3 text-muted">
-            <li><strong>Admin:</strong> <code>admin.cntt@ued.udn.vn</code></li>
-            <li><strong>Kiểm duyệt:</strong> <code>mod.cntt@ued.udn.vn</code></li>
-            <li><strong>Sinh viên:</strong> <code>sv1.24cntt1@ued.udn.vn</code></li>
-          </ul>
+          <div class="fw-semibold text-secondary mb-2"><i class="bi bi-info-circle me-1"></i>Tài khoản kiểm thử có sẵn (Mật khẩu chung: <code>123456</code>):</div>
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            <button type="button" class="btn btn-outline-danger btn-sm quick-fill" data-email="admin.cntt@ued.udn.vn">Admin</button>
+            <button type="button" class="btn btn-outline-warning text-dark btn-sm quick-fill" data-email="mod.cntt@ued.udn.vn">Kiểm duyệt</button>
+            <button type="button" class="btn btn-outline-primary btn-sm quick-fill" data-email="sv1.24cntt1@ued.udn.vn">SV 24CNTT1</button>
+            <button type="button" class="btn btn-outline-primary btn-sm quick-fill" data-email="sv2.24cntt1@ued.udn.vn">SV2 24CNTT1</button>
+            <button type="button" class="btn btn-outline-primary btn-sm quick-fill" data-email="sv4.24cntt2@ued.udn.vn">SV 24CNTT2</button>
+            <button type="button" class="btn btn-outline-primary btn-sm quick-fill" data-email="sv6.23cntt1@ued.udn.vn">SV 23CNTT1</button>
+            <button type="button" class="btn btn-outline-primary btn-sm quick-fill" data-email="sv9.22cntt1@ued.udn.vn">SV 22CNTT1</button>
+          </div>
+          <div class="text-muted" style="font-size: 0.78rem;">Nhấn vào nút vai trò để điền nhanh email &amp; mật khẩu mẫu.</div>
         </div>
 
         <div class="text-center mt-3 small">
@@ -42,5 +47,14 @@
     </div>
   </div>
 </div>
+
+<script>
+document.querySelectorAll('.quick-fill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('loginEmail').value = btn.dataset.email;
+    document.getElementById('loginPassword').value = '123456';
+  });
+});
+</script>
 
 <%- include('../partials/footer') %>

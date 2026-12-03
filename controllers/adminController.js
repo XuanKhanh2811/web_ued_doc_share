@@ -2,14 +2,17 @@ const fs = require('fs');
 const path = require('path');
 const courseModel = require('../models/courseModel');
 const documentModel = require('../models/documentModel');
+const userModel = require('../models/userModel');
 
 exports.dashboard = async (req, res) => {
   try {
-    const [documents, courses, semesters, stats] = await Promise.all([
-      documentModel.getAllDocumentsForAdmin(),
+    const statusFilter = (req.query.status || '').toUpperCase();
+    const [documents, courses, semesters, stats, users] = await Promise.all([
+      documentModel.getAllDocumentsForAdmin(statusFilter),
       courseModel.getAllCourses(),
       courseModel.getAllSemesters(),
-      documentModel.getSystemStats()
+      documentModel.getSystemStats(),
+      userModel.getAllUsersForAdmin()
     ]);
 
     res.render('admin/dashboard', {
@@ -17,7 +20,9 @@ exports.dashboard = async (req, res) => {
       documents,
       courses,
       semesters,
-      stats
+      stats,
+      users,
+      statusFilter
     });
   } catch (err) {
     console.error(err);
@@ -93,5 +98,32 @@ exports.createCourse = async (req, res) => {
         ? 'Mã học phần này đã tồn tại.'
         : 'Lỗi thêm học phần: ' + err.message;
     res.redirect('/admin');
+  }
+};
+
+exports.toggleUserStatus = async (req, res) => {
+  const id = Number(req.params.id);
+  const { trang_thai } = req.body;
+  try {
+    if (req.session.user.ma_vai_tro !== 'ADMIN') {
+      req.session.flashError = 'Chỉ Quản trị viên (ADMIN) mới có quyền khóa/mở khóa tài khoản.';
+      return res.redirect('/admin#users');
+    }
+    if (id === Number(req.session.user.id_tai_khoan)) {
+      req.session.flashError = 'Không thể tự khóa tài khoản đang đăng nhập.';
+      return res.redirect('/admin#users');
+    }
+    if (!['ACTIVE', 'LOCKED'].includes(trang_thai)) {
+      req.session.flashError = 'Trạng thái tài khoản không hợp lệ.';
+      return res.redirect('/admin#users');
+    }
+    await userModel.updateUserStatus(id, trang_thai);
+    req.session.flashSuccess =
+      trang_thai === 'LOCKED' ? 'Đã khóa tài khoản thành viên.' : 'Đã mở khóa tài khoản thành viên.';
+    res.redirect('/admin#users');
+  } catch (err) {
+    console.error(err);
+    req.session.flashError = 'Lỗi cập nhật trạng thái tài khoản: ' + err.message;
+    res.redirect('/admin#users');
   }
 };

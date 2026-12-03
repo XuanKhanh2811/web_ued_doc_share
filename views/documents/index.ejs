@@ -1,14 +1,35 @@
 <%- include('../partials/header') %>
 
+<%
+  function extBadgeClass(ext) {
+    const e = (ext || '').toUpperCase();
+    if (e === 'PDF') return 'bg-danger';
+    if (e === 'PPTX' || e === 'PPT') return 'bg-warning text-dark';
+    if (e === 'DOCX' || e === 'DOC') return 'bg-primary';
+    if (e === 'XLSX' || e === 'XLS') return 'bg-success';
+    return 'bg-secondary';
+  }
+  function buildPageUrl(targetPage) {
+    const p = new URLSearchParams();
+    if (filters.q) p.set('q', filters.q);
+    if (filters.hoc_phan) p.set('hoc_phan', filters.hoc_phan);
+    if (filters.loai) p.set('loai', filters.loai);
+    if (filters.dinh_dang) p.set('dinh_dang', filters.dinh_dang);
+    if (filters.sort && filters.sort !== 'newest') p.set('sort', filters.sort);
+    p.set('page', String(targetPage));
+    return '/?' + p.toString();
+  }
+%>
+
 <!-- Banner & Thống kê nhanh -->
 <div class="p-4 mb-4 bg-white rounded-4 shadow-sm border-start border-4 border-primary">
   <div class="row align-items-center">
     <div class="col-lg-8">
       <h3 class="fw-bold text-primary mb-1">Kho Tài Liệu Học Tập Theo Học Phần — CNTT UED</h3>
-      <p class="text-muted mb-3">Tra cứu slide bài giảng, đề thi các khóa trước và báo cáo đồ án được phân loại chuẩn theo từng học phần.</p>
-      <div class="d-flex flex-wrap gap-3 small">
+      <p class="text-muted mb-3">Tra cứu slide bài giảng (hỗ trợ xem trực tuyến PDF &amp; PPTX), đề thi các khóa trước và báo cáo đồ án chuẩn theo học phần.</p>
+      <div class="d-flex flex-wrap gap-2 small">
         <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">
-          <i class="bi bi-file-earmark-text me-1"></i><strong><%= stats.totalDocs %></strong> Tài liệu
+          <i class="bi bi-file-earmark-text me-1"></i><strong><%= stats.approvedDocs %></strong> Tài liệu công khai
         </span>
         <span class="badge bg-success bg-opacity-10 text-success px-3 py-2">
           <i class="bi bi-book me-1"></i><strong><%= stats.totalCourses %></strong> Học phần
@@ -17,7 +38,7 @@
           <i class="bi bi-download me-1"></i><strong><%= stats.totalDownloads %></strong> Lượt tải
         </span>
         <span class="badge bg-secondary bg-opacity-10 text-secondary px-3 py-2">
-          <i class="bi bi-people me-1"></i><strong><%= stats.totalUsers %></strong> Thành viên
+          <i class="bi bi-people me-1"></i><strong><%= stats.totalUsers %></strong> Thành viên (<%= stats.totalStudents %> SV)
         </span>
       </div>
     </div>
@@ -32,15 +53,15 @@
 <!-- Bộ lọc & Tìm kiếm -->
 <div class="card border-0 shadow-sm rounded-4 mb-4">
   <div class="card-body">
-    <form action="/" method="GET" class="row g-2 align-items-end">
-      <div class="col-md-5">
+    <form action="/" method="GET" class="d-flex flex-wrap gap-2 align-items-end">
+      <div style="flex: 2 1 220px;">
         <label class="form-label small fw-semibold text-muted">Từ khóa tìm kiếm</label>
         <div class="input-group">
           <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
           <input type="text" name="q" value="<%= filters.q %>" class="form-control" placeholder="Tên tài liệu, mã học phần, nội dung...">
         </div>
       </div>
-      <div class="col-md-3">
+      <div style="flex: 2 1 210px;">
         <label class="form-label small fw-semibold text-muted">Học phần</label>
         <select name="hoc_phan" class="form-select">
           <option value="">-- Tất cả học phần --</option>
@@ -51,7 +72,7 @@
           <% }) %>
         </select>
       </div>
-      <div class="col-md-2">
+      <div style="flex: 1 1 155px;">
         <label class="form-label small fw-semibold text-muted">Loại tài liệu</label>
         <select name="loai" class="form-select">
           <option value="">-- Tất cả loại --</option>
@@ -62,8 +83,27 @@
           <% }) %>
         </select>
       </div>
-      <div class="col-md-2 d-flex gap-1">
-        <button type="submit" class="btn btn-primary w-100 fw-semibold">Lọc</button>
+      <div style="flex: 0 1 125px;">
+        <label class="form-label small fw-semibold text-muted">Định dạng</label>
+        <select name="dinh_dang" class="form-select">
+          <option value="">Tất cả</option>
+          <option value="PDF" <%= filters.dinh_dang === 'PDF' ? 'selected' : '' %>>PDF</option>
+          <option value="PPTX" <%= filters.dinh_dang === 'PPTX' ? 'selected' : '' %>>PPTX</option>
+          <option value="DOCX" <%= filters.dinh_dang === 'DOCX' ? 'selected' : '' %>>DOCX</option>
+          <option value="OTHER" <%= filters.dinh_dang === 'OTHER' ? 'selected' : '' %>>Khác</option>
+        </select>
+      </div>
+      <div style="flex: 0 1 140px;">
+        <label class="form-label small fw-semibold text-muted">Sắp xếp</label>
+        <select name="sort" class="form-select">
+          <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>>Mới nhất</option>
+          <option value="downloads" <%= filters.sort === 'downloads' ? 'selected' : '' %>>Tải nhiều</option>
+          <option value="views" <%= filters.sort === 'views' ? 'selected' : '' %>>Xem nhiều</option>
+          <option value="rating" <%= filters.sort === 'rating' ? 'selected' : '' %>>Đánh giá cao</option>
+        </select>
+      </div>
+      <div class="d-flex gap-1" style="flex: 0 0 auto;">
+        <button type="submit" class="btn btn-primary fw-semibold px-3">Lọc</button>
         <a href="/" class="btn btn-outline-secondary" title="Đặt lại"><i class="bi bi-arrow-counterclockwise"></i></a>
       </div>
     </form>
@@ -72,7 +112,10 @@
 
 <!-- Danh sách tài liệu -->
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h5 class="fw-bold mb-0">Danh sách học liệu (<%= documents.length %>)</h5>
+  <h5 class="fw-bold mb-0">Danh sách học liệu (<%= pagination.totalItems %>)</h5>
+  <% if (pagination.totalPages > 1) { %>
+    <span class="small text-muted">Trang <%= pagination.page %> / <%= pagination.totalPages %></span>
+  <% } %>
 </div>
 
 <% if (documents.length === 0) { %>
@@ -98,7 +141,7 @@
                 <% if (doc.trang_thai_duyet === 'PENDING') { %>
                   <span class="badge bg-warning text-dark">Chờ duyệt</span>
                 <% } %>
-                <span class="badge bg-danger badge-ext"><%= doc.dinh_dang_tep %></span>
+                <span class="badge <%= extBadgeClass(doc.dinh_dang_tep) %> badge-ext"><%= doc.dinh_dang_tep %></span>
               </div>
             </div>
 
@@ -113,7 +156,9 @@
             </p>
 
             <div class="border-top pt-2 small text-muted d-flex justify-content-between align-items-center">
-              <span><i class="bi bi-person me-1"></i><%= doc.ten_nguoi_dang %></span>
+              <span title="<%= doc.lop_sinh_hoat || '' %>">
+                <i class="bi bi-person me-1"></i><%= doc.ten_nguoi_dang %>
+              </span>
               <span>
                 <i class="bi bi-eye me-1"></i><%= doc.luot_xem %>
                 <i class="bi bi-download ms-2 me-1"></i><%= doc.luot_tai %>
@@ -123,9 +168,15 @@
 
             <div class="d-flex gap-2 mt-3">
               <a href="/documents/<%= doc.id_tai_lieu %>" class="btn btn-outline-primary btn-sm flex-grow-1">
-                Xem chi tiết
+                <% if (doc.dinh_dang_tep === 'PPTX') { %>
+                  <i class="bi bi-easel me-1"></i>Đọc Slide trực tuyến
+                <% } else if (doc.dinh_dang_tep === 'PDF') { %>
+                  <i class="bi bi-file-earmark-pdf me-1"></i>Đọc &amp; Chi tiết
+                <% } else { %>
+                  Xem chi tiết
+                <% } %>
               </a>
-              <a href="/documents/<%= doc.id_tai_lieu %>/download" class="btn btn-primary btn-sm">
+              <a href="/documents/<%= doc.id_tai_lieu %>/download" class="btn btn-primary btn-sm" title="Tải về">
                 <i class="bi bi-download"></i>
               </a>
             </div>
@@ -134,6 +185,24 @@
       </div>
     <% }) %>
   </div>
+
+  <% if (pagination.totalPages > 1) { %>
+    <nav class="mt-4 d-flex justify-content-center" aria-label="Phân trang tài liệu">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item <%= pagination.page <= 1 ? 'disabled' : '' %>">
+          <a class="page-link" href="<%= buildPageUrl(pagination.page - 1) %>">&laquo; Trước</a>
+        </li>
+        <% for (let i = 1; i <= pagination.totalPages; i++) { %>
+          <li class="page-item <%= i === pagination.page ? 'active' : '' %>">
+            <a class="page-link" href="<%= buildPageUrl(i) %>"><%= i %></a>
+          </li>
+        <% } %>
+        <li class="page-item <%= pagination.page >= pagination.totalPages ? 'disabled' : '' %>">
+          <a class="page-link" href="<%= buildPageUrl(pagination.page + 1) %>">Sau &raquo;</a>
+        </li>
+      </ul>
+    </nav>
+  <% } %>
 <% } %>
 
 <%- include('../partials/footer') %>

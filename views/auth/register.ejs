@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
 
 <div class="row justify-content-center mt-3">
-  <div class="col-md-6">
+  <div class="col-md-7 col-lg-6">
     <div class="card shadow-sm border-0 rounded-4">
       <div class="card-body p-4">
         <h4 class="fw-bold text-center mb-1">Đăng ký Tài khoản Sinh viên</h4>
@@ -17,11 +17,24 @@
               <label class="form-label fw-semibold">Mã sinh viên <span class="text-danger">*</span></label>
               <input type="text" name="ma_sinh_vien" class="form-control" placeholder="Ví dụ: 24CNTT055" required>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
               <label class="form-label fw-semibold">Lớp sinh hoạt <span class="text-danger">*</span></label>
               <input type="text" name="lop_sinh_hoat" class="form-control" placeholder="Ví dụ: 24CNTT1" required>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Khóa học</label>
+              <input type="text" name="khoa_hoc" class="form-control" value="K2024-2028" placeholder="K2024-2028">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Chuyên ngành</label>
+              <select name="chuyen_nganh" class="form-select">
+                <option value="Công nghệ thông tin">Công nghệ thông tin</option>
+                <option value="Công nghệ phần mềm">Công nghệ phần mềm</option>
+                <option value="Hệ thống thông tin">Hệ thống thông tin</option>
+                <option value="Sư phạm Tin học">Sư phạm Tin học</option>
+              </select>
+            </div>
+            <div class="col-12">
               <label class="form-label fw-semibold">Email đăng nhập <span class="text-danger">*</span></label>
               <input type="email" name="email" class="form-control" placeholder="ten@ued.udn.vn" required>
             </div>

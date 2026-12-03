@@ -38,10 +38,15 @@
             <textarea name="mo_ta" rows="3" class="form-control" placeholder="Ghi chú chương học, giảng viên giảng dạy, nội dung trọng tâm..."></textarea>
           </div>
 
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Thẻ từ khóa (tùy chọn)</label>
+            <input type="text" name="tu_khoa" class="form-control" placeholder="Ví dụ: Slide bài giảng, MySQL, Đề thi cuối kỳ (cách nhau bằng dấu phẩy)">
+          </div>
+
           <div class="mb-4">
             <label class="form-label fw-semibold">Chọn tệp đính kèm <span class="text-danger">*</span></label>
             <input type="file" name="tai_lieu_file" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.txt" required>
-            <div class="form-text">Định dạng hỗ trợ: PDF, DOCX, PPTX, XLSX, ZIP/RAR, TXT. Dung lượng tối đa 25MB.</div>
+            <div class="form-text">Định dạng hỗ trợ: PDF, DOCX, PPTX, XLSX, ZIP/RAR, TXT (tối đa 25MB). Các tệp <strong>PDF, PPTX, TXT</strong> hỗ trợ đọc trực tiếp trên web.</div>
           </div>
 
           <div class="d-flex justify-content-end gap-2">

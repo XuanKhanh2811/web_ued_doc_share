@@ -12,6 +12,30 @@
     .card-doc { transition: transform 0.15s ease, box-shadow 0.15s ease; border: none; border-radius: 12px; }
     .card-doc:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
     .badge-ext { font-size: 0.75rem; letter-spacing: 0.5px; }
+    .pptx-stage-viewport {
+      background: #1e293b;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      width: 100%;
+    }
+    .pptx-stage-viewport.list-mode {
+      max-height: 700px;
+      overflow-y: auto;
+      padding: 12px 0;
+    }
+    .pptx-scale-host {
+      margin: 0 auto;
+      transform-origin: top left;
+    }
+    .pptx-stage-viewport .pptx-preview-wrapper {
+      background: #1e293b !important;
+      margin: 0 auto !important;
+    }
+    .pptx-stage-viewport .pptx-preview-wrapper-next,
+    .pptx-stage-viewport .pptx-preview-wrapper-pagination {
+      display: none !important;
+    }
   </style>
 </head>
 <body class="d-flex flex-column min-vh-100">

@@ -420,12 +420,36 @@ INSERT INTO TB_VAI_TRO (ma_vai_tro, ten_vai_tro, mo_ta) VALUES
 INSERT INTO TB_TAI_KHOAN (id_vai_tro, email, mat_khau_hash, trang_thai) VALUES
 (3, 'admin.cntt@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
 (2, 'mod.cntt@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
-(1, 'sv1.24cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE');
+(1, 'sv1.24cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv2.24cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv3.24cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv4.24cntt2@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv5.24cntt2@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv6.23cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv7.23cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv8.23cntt2@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv9.22cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv10.22cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv11.24spth1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv12.24spth1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE'),
+(1, 'sv13.24cntt1@ued.udn.vn', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ACTIVE');
 
 INSERT INTO TB_HO_SO_SINH_VIEN (id_tai_khoan, ma_sinh_vien, ho_ten, lop_sinh_hoat, khoa_hoc, chuyen_nganh) VALUES
 (1, 'GV001', 'Quản trị Hệ thống UED DocShare', 'KHOA-CNTT', '2024-2028', 'Công nghệ thông tin'),
 (2, '24CNTT001', 'Nguyễn Minh Khoa', '24CNTT1', 'K2024-2028', 'Công nghệ phần mềm'),
-(3, '24CNTT029', 'Trần Quốc Trường', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin');
+(3, '24CNTT029', 'Trần Quốc Trường', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin'),
+(4, '24CNTT012', 'Lê Hoàng Nam', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin'),
+(5, '24CNTT018', 'Phạm Thị Minh Thư', '24CNTT1', 'K2024-2028', 'Công nghệ phần mềm'),
+(6, '24CNTT035', 'Nguyễn Văn Đức', '24CNTT2', 'K2024-2028', 'Hệ thống thông tin'),
+(7, '24CNTT042', 'Trần Thị Ngọc Ánh', '24CNTT2', 'K2024-2028', 'Công nghệ thông tin'),
+(8, '23CNTT008', 'Võ Đình Khải', '23CNTT1', 'K2023-2027', 'Công nghệ phần mềm'),
+(9, '23CNTT019', 'Đặng Bảo Trâm', '23CNTT1', 'K2023-2027', 'Hệ thống thông tin'),
+(10, '23CNTT041', 'Huỳnh Tấn Phát', '23CNTT2', 'K2023-2027', 'Công nghệ thông tin'),
+(11, '22CNTT007', 'Phan Nhật Hào', '22CNTT1', 'K2022-2026', 'Công nghệ phần mềm'),
+(12, '22CNTT024', 'Ngô Quỳnh Như', '22CNTT1', 'K2022-2026', 'Hệ thống thông tin'),
+(13, '24SPTH011', 'Bùi Gia Huy', '24SPTH1', 'K2024-2028', 'Sư phạm Tin học'),
+(14, '24SPTH027', 'Đoàn Thanh Thảo', '24SPTH1', 'K2024-2028', 'Sư phạm Tin học'),
+(15, '24CNTT055', 'Bùi Xuân Khánh', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin');
 
 INSERT INTO TB_HOC_KY (ma_hoc_ky, ten_hoc_ky, nam_hoc) VALUES
 ('HK1_2026_2027', 'Học kỳ 1 năm học 2026–2027', '2026–2027'),
@@ -434,12 +458,21 @@ INSERT INTO TB_HOC_KY (ma_hoc_ky, ten_hoc_ky, nam_hoc) VALUES
 INSERT INTO TB_HOC_PHAN (id_hoc_ky, ma_hoc_phan, ten_hoc_phan, so_tin_chi, mo_ta) VALUES
 (1, 'CNTT301', 'Phân tích và Thiết kế Hệ thống Thông tin', 3, 'Mô hình hóa nghiệp vụ, DFD, ma trận CRUD và thiết kế CSDL quan hệ'),
 (1, 'CNTT305', 'Hệ quản trị Cơ sở dữ liệu', 3, 'Thiết kế lược đồ, chỉ mục, giao dịch ACID và tối ưu hóa truy vấn SQL'),
-(1, 'CNTT312', 'Khai phá Dữ liệu', 3, 'Tiền xử lý dữ liệu, PCA, phân cụm K-Means và khai phá luật kết hợp');
+(1, 'CNTT312', 'Khai phá Dữ liệu', 3, 'Tiền xử lý dữ liệu, PCA, phân cụm K-Means và khai phá luật kết hợp'),
+(1, 'CNTT201', 'Cấu trúc Dữ liệu và Giải thuật', 3, 'Danh sách liên kết, Ngăn xếp, Hàng đợi, Cây nhị phân tìm kiếm, Đồ thị và các thuật toán sắp xếp'),
+(1, 'CNTT204', 'Lập trình Hướng đối tượng với Java', 3, 'Đóng gói, Kế thừa, Đa hình, Trừu tượng, Interface, Exception và Java Collections'),
+(1, 'CNTT210', 'Mạng Máy tính và Truyền thông Dữ liệu', 3, 'Mô hình OSI, TCP/IP, chia địa chỉ IPv4 Subnetting, định tuyến và giao thức tầng ứng dụng'),
+(2, 'CNTT308', 'Công nghệ Phần mềm và Kiểm thử', 3, 'Quy trình phát triển Agile/Scrum, phân tích yêu cầu, thiết kế kiến trúc và kỹ thuật kiểm thử phần mềm'),
+(2, 'CNTT315', 'Phát triển Ứng dụng Web (Node.js & MVC)', 3, 'HTTP, Express.js, kiến trúc MVC, EJS template engine, Session/Auth và kết nối MySQL'),
+(2, 'CNTT320', 'Trí tuệ Nhân tạo và Học máy', 3, 'Tìm kiếm heuristic A*, logic vị từ, học có giám sát KNN, Decision Tree và đánh giá mô hình'),
+(2, 'CNTT325', 'An toàn và Bảo mật Hệ thống Thông tin', 3, 'Mã hóa đối xứng AES, bất đối xứng RSA, hàm băm, xác thực và phòng chống lỗ hổng OWASP Top 10');
 
 INSERT INTO TB_LOAI_TAI_LIEU (ma_loai, ten_loai, mo_ta) VALUES
 ('SLIDE', 'Slide bài giảng', 'Bài giảng trình chiếu của giảng viên theo từng chương học'),
 ('DE_THI', 'Đề thi & Đáp án', 'Đề thi giữa kỳ, cuối kỳ các khóa trước kèm hướng dẫn giải'),
-('DO_AN', 'Báo cáo Đồ án / Tiểu luận', 'Tài liệu tham khảo đồ án môn học và báo cáo thực hành');
+('DO_AN', 'Báo cáo Đồ án / Tiểu luận', 'Tài liệu tham khảo đồ án môn học và báo cáo thực hành'),
+('BAI_TAP', 'Bài tập & Lab thực hành', 'Phiếu bài tập thực hành trên lớp và bài lab tự luyện có hướng dẫn'),
+('TAI_LIEU_ON', 'Đề cương & Tài liệu ôn tập', 'Tóm tắt trọng tâm lý thuyết, công thức và câu hỏi ôn thi cuối kỳ');
 
 INSERT INTO TB_THE_TU_KHOA (ten_the, slug_the) VALUES
 ('MySQL', 'mysql'),

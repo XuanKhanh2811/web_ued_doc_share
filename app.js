@@ -19,6 +19,10 @@ app.set('views', path.join(__dirname, 'views'));
 // Middlewares hệ thống
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use('/vendor/pptx-preview', express.static(path.join(__dirname, 'node_modules', 'pptx-preview', 'dist')));
+app.use('/uploads', (req, res) => {
+  res.status(403).send('Vui lòng xem hoặc tải tài liệu thông qua trang chi tiết của hệ thống.');
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
@@ -26,7 +30,11 @@ app.use(
     secret: process.env.SESSION_SECRET || 'ued_docshare_secret_2026',
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 24 * 60 * 60 * 1000 }
+    cookie: {
+      maxAge: 24 * 60 * 60 * 1000,
+      httpOnly: true,
+      sameSite: 'lax'
+    }
   })
 );
 
@@ -40,7 +48,13 @@ app.use('/admin', adminRoutes);
 // Xử lý lỗi upload Multer hoặc lỗi hệ thống
 app.use((err, req, res, next) => {
   console.error(err);
-  req.session.flashError = err.message || 'Đã xảy ra lỗi xử lý trên máy chủ.';
+  const message =
+    err && err.code === 'LIMIT_FILE_SIZE'
+      ? 'Tệp tải lên vượt quá dung lượng tối đa 25MB.'
+      : (err && err.message) || 'Đã xảy ra lỗi xử lý trên máy chủ.';
+  if (req.session) {
+    req.session.flashError = message;
+  }
   res.redirect(req.get('Referrer') || '/');
 });
 

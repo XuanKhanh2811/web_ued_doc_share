@@ -1,26 +1,56 @@
 <%- include('../partials/header') %>
 
+<%
+  const extUpper = (doc.dinh_dang_tep || '').toUpperCase();
+  const extClass =
+    extUpper === 'PDF' ? 'bg-danger' :
+    (extUpper === 'PPTX' || extUpper === 'PPT') ? 'bg-warning text-dark' :
+    (extUpper === 'DOCX' || extUpper === 'DOC') ? 'bg-primary' :
+    (extUpper === 'XLSX' || extUpper === 'XLS') ? 'bg-success' : 'bg-secondary';
+%>
+
 <div class="mb-3">
   <a href="/" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Quay lại kho tài liệu</a>
 </div>
 
 <div class="row g-4">
   <div class="col-lg-8">
+    <!-- Thông tin tài liệu -->
     <div class="card border-0 shadow-sm rounded-4 mb-4">
       <div class="card-body p-4">
         <div class="d-flex flex-wrap gap-2 mb-2">
           <span class="badge bg-primary"><%= doc.ma_hoc_phan %> - <%= doc.ten_hoc_phan %></span>
           <span class="badge bg-info text-dark"><%= doc.ten_loai %></span>
-          <span class="badge bg-danger"><%= doc.dinh_dang_tep %></span>
+          <span class="badge <%= extClass %>"><%= doc.dinh_dang_tep %></span>
           <% if (doc.trang_thai_duyet === 'PENDING') { %>
             <span class="badge bg-warning text-dark">Đang chờ duyệt</span>
           <% } else if (doc.trang_thai_duyet === 'APPROVED') { %>
             <span class="badge bg-success">Đã kiểm duyệt</span>
+          <% } else if (doc.trang_thai_duyet === 'REJECTED') { %>
+            <span class="badge bg-danger">Đã từ chối</span>
+          <% } else { %>
+            <span class="badge bg-secondary">Đang ẩn</span>
           <% } %>
         </div>
 
-        <h3 class="fw-bold mb-3"><%= doc.tieu_de %></h3>
-        <p class="text-secondary"><%= doc.mo_ta || 'Không có mô tả chi tiết cho tài liệu này.' %></p>
+        <h3 class="fw-bold mb-2"><%= doc.tieu_de %></h3>
+        <p class="text-secondary mb-2"><%= doc.mo_ta || 'Không có mô tả chi tiết cho tài liệu này.' %></p>
+
+        <% if (tags && tags.length > 0) { %>
+          <div class="d-flex flex-wrap gap-1 mb-3">
+            <% tags.forEach(tag => { %>
+              <a href="/?q=<%= encodeURIComponent(tag.ten_the) %>" class="badge rounded-pill bg-light text-secondary border text-decoration-none">
+                #<%= tag.ten_the %>
+              </a>
+            <% }) %>
+          </div>
+        <% } %>
+
+        <% if (doc.trang_thai_duyet === 'REJECTED' && doc.ly_do_tu_choi) { %>
+          <div class="alert alert-danger small py-2">
+            <strong>Lý do từ chối:</strong> <%= doc.ly_do_tu_choi %>
+          </div>
+        <% } %>
 
         <div class="row g-2 bg-light rounded-3 p-3 my-3 small">
           <div class="col-sm-6"><strong>Người đóng góp:</strong> <%= doc.ten_nguoi_dang %> (<%= doc.lop_sinh_hoat || 'UED' %>)</div>
@@ -31,13 +61,13 @@
           <div class="col-sm-6"><strong>Đánh giá trung bình:</strong> <span class="text-warning fw-bold">★ <%= Number(doc.diem_danh_gia_tb).toFixed(2) %>/5</span> (<%= doc.tong_luot_danh_gia %> lượt)</div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2 mt-4">
+        <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
           <a href="/documents/<%= doc.id_tai_lieu %>/download" class="btn btn-primary fw-semibold px-4">
             <i class="bi bi-download me-2"></i>Tải tài liệu về máy
           </a>
-          <% if (doc.dinh_dang_tep === 'PDF') { %>
-            <a href="<%= doc.duong_dan_tep %>" target="_blank" class="btn btn-outline-secondary">
-              <i class="bi bi-eye me-1"></i>Xem trực tiếp PDF
+          <% if (fileExists && extUpper === 'PDF') { %>
+            <a href="/documents/<%= doc.id_tai_lieu %>/file" target="_blank" class="btn btn-outline-secondary">
+              <i class="bi bi-box-arrow-up-right me-1"></i>Mở PDF tab mới
             </a>
           <% } %>
           <% if (currentUser) { %>
@@ -52,10 +82,115 @@
       </div>
     </div>
 
+    <!-- Trình đọc tài liệu trực tuyến (PPTX / PDF / TXT) -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="fw-bold mb-0">
+          <% if (extUpper === 'PPTX') { %>
+            <i class="bi bi-easel-fill text-warning me-2"></i>Trình xem trực tiếp Slide PowerPoint (.PPTX)
+          <% } else if (extUpper === 'PDF') { %>
+            <i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Xem trực tiếp tài liệu PDF
+          <% } else if (extUpper === 'TXT') { %>
+            <i class="bi bi-file-text-fill text-secondary me-2"></i>Xem trước nội dung văn bản
+          <% } else { %>
+            <i class="bi bi-file-earmark-fill text-primary me-2"></i>Xem trước tài liệu
+          <% } %>
+        </h5>
+        <% if (extUpper === 'PPTX' && fileExists) { %>
+          <ul class="nav nav-pills nav-sm" id="pptxTabNav" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active btn-sm py-1 px-3" id="tab-visual-btn" data-bs-toggle="tab" data-bs-target="#tab-visual" type="button" role="tab">
+                <i class="bi bi-display me-1"></i>Xem Slide trực quan
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link btn-sm py-1 px-3" id="tab-outline-btn" data-bs-toggle="tab" data-bs-target="#tab-outline" type="button" role="tab">
+                <i class="bi bi-list-ul me-1"></i>Nội dung chữ &amp; Ghi chú
+              </button>
+            </li>
+          </ul>
+        <% } %>
+      </div>
+
+      <div class="card-body p-3 p-md-4">
+        <% if (!fileExists) { %>
+          <div class="alert alert-warning mb-0">
+            <i class="bi bi-exclamation-circle me-2"></i>Tệp vật lý chưa tồn tại trên máy chủ nên không thể xem trước.
+          </div>
+        <% } else if (extUpper === 'PPTX') { %>
+          <div class="tab-content">
+            <!-- Tab 1: Trình chiếu Slide trực quan -->
+            <div class="tab-pane fade show active" id="tab-visual" role="tabpanel">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 bg-light p-2 rounded-3">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" id="btnPrevSlide" class="btn btn-outline-primary btn-sm" disabled>
+                    <i class="bi bi-chevron-left"></i> Trước
+                  </button>
+                  <span id="slideCounter" class="badge bg-primary px-3 py-2">Đang tải...</span>
+                  <button type="button" id="btnNextSlide" class="btn btn-outline-primary btn-sm" disabled>
+                    Sau <i class="bi bi-chevron-right"></i>
+                  </button>
+                  <select id="slideSelect" class="form-select form-select-sm" style="width: auto; max-width: 170px;" disabled></select>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                  <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" id="btnModeSlide" class="btn btn-primary active">Từng Slide</button>
+                    <button type="button" id="btnModeList" class="btn btn-outline-primary">Cuộn tất cả</button>
+                  </div>
+                  <button type="button" id="btnFullscreenPptx" class="btn btn-outline-dark btn-sm" title="Toàn màn hình">
+                    <i class="bi bi-arrows-fullscreen"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div id="pptxViewport" class="pptx-stage-viewport" tabindex="0">
+                <div id="pptxLoading" class="text-center text-white py-5">
+                  <div class="spinner-border text-warning mb-2" role="status"></div>
+                  <div class="small">Đang tải và kết xuất các slide PowerPoint...</div>
+                </div>
+                <div id="pptxErrorBox" class="alert alert-warning m-3 d-none"></div>
+                <div id="pptxScaleHost" class="pptx-scale-host">
+                  <div id="pptxContainer"></div>
+                </div>
+              </div>
+              <div class="form-text mt-2">
+                Mẹo: Nhấn phím mũi tên trái/phải (<kbd>&larr;</kbd> / <kbd>&rarr;</kbd>) để chuyển slide hoặc chuyển sang tab <strong>Nội dung chữ &amp; Ghi chú</strong> để tìm kiếm và sao chép chữ từ bài giảng.
+              </div>
+            </div>
+
+            <!-- Tab 2: Outline chữ & Speaker Notes -->
+            <div class="tab-pane fade" id="tab-outline" role="tabpanel">
+              <div class="input-group input-group-sm mb-3">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" id="outlineSearch" class="form-control" placeholder="Tìm kiếm nội dung chữ trong các slide...">
+              </div>
+              <div id="outlineLoading" class="text-center text-muted py-4">
+                <div class="spinner-border spinner-border-sm me-2"></div>Đang trích xuất nội dung các slide...
+              </div>
+              <div id="outlineContainer" class="vstack gap-3"></div>
+            </div>
+          </div>
+        <% } else if (extUpper === 'PDF') { %>
+          <iframe src="/documents/<%= doc.id_tai_lieu %>/file#view=FitH" title="Xem trước PDF" class="w-100 border rounded-3 bg-light" style="height: 680px;"></iframe>
+        <% } else if (extUpper === 'TXT') { %>
+          <pre class="bg-light p-3 rounded-3 small mb-0 border" style="max-height: 540px; overflow: auto; white-space: pre-wrap;"><%= txtPreview || '(Tệp văn bản trống)' %></pre>
+        <% } else { %>
+          <div class="text-center py-4 text-muted">
+            <i class="bi bi-file-earmark-arrow-down fs-1 d-block mb-2"></i>
+            <p class="mb-2">Định dạng <strong><%= doc.dinh_dang_tep %></strong> chưa hỗ trợ hiển thị trực tiếp trên trình duyệt.</p>
+            <a href="/documents/<%= doc.id_tai_lieu %>/download" class="btn btn-primary btn-sm">
+              <i class="bi bi-download me-1"></i>Tải tệp về máy để mở
+            </a>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
     <!-- Khu vực Bình luận -->
     <div class="card border-0 shadow-sm rounded-4">
       <div class="card-body p-4">
-        <h5 class="fw-bold mb-3"><i class="bi bi-chat-dots me-2 text-primary"></i>Thảo luận & Hỏi đáp (<%= comments.length %>)</h5>
+        <h5 class="fw-bold mb-3"><i class="bi bi-chat-dots me-2 text-primary"></i>Thảo luận &amp; Hỏi đáp (<%= comments.length %>)</h5>
 
         <% if (currentUser) { %>
           <form action="/documents/<%= doc.id_tai_lieu %>/comments" method="POST" class="mb-4">
@@ -94,7 +229,7 @@
 
   <!-- Cột phải: Đánh giá chất lượng -->
   <div class="col-lg-4">
-    <div class="card border-0 shadow-sm rounded-4">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
       <div class="card-body p-4">
         <h6 class="fw-bold mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Đánh giá chất lượng học liệu</h6>
         <% if (currentUser) { %>
@@ -102,25 +237,327 @@
             <div class="mb-3">
               <label class="form-label small fw-semibold">Mức độ hữu ích</label>
               <select name="so_sao" class="form-select">
-                <option value="5">★★★★★ (5 sao - Rất hữu ích)</option>
-                <option value="4">★★★★☆ (4 sao - Tốt)</option>
-                <option value="3">★★★☆☆ (3 sao - Khá)</option>
-                <option value="2">★★☆☆☆ (2 sao - Trung bình)</option>
-                <option value="1">★☆☆☆☆ (1 sao - Cần cải thiện)</option>
+                <% const selectedStar = userRating ? Number(userRating.so_sao) : 5; %>
+                <option value="5" <%= selectedStar === 5 ? 'selected' : '' %>>★★★★★ (5 sao - Rất hữu ích)</option>
+                <option value="4" <%= selectedStar === 4 ? 'selected' : '' %>>★★★★☆ (4 sao - Tốt)</option>
+                <option value="3" <%= selectedStar === 3 ? 'selected' : '' %>>★★★☆☆ (3 sao - Khá)</option>
+                <option value="2" <%= selectedStar === 2 ? 'selected' : '' %>>★★☆☆☆ (2 sao - Trung bình)</option>
+                <option value="1" <%= selectedStar === 1 ? 'selected' : '' %>>★☆☆☆☆ (1 sao - Cần cải thiện)</option>
               </select>
             </div>
             <div class="mb-3">
               <label class="form-label small fw-semibold">Nhận xét ngắn</label>
-              <input type="text" name="nhan_xet" class="form-control form-control-sm" placeholder="Nội dung bám sát đề cương...">
+              <input type="text" name="nhan_xet" value="<%= userRating && userRating.nhan_xet ? userRating.nhan_xet : '' %>" class="form-control form-control-sm" placeholder="Nội dung bám sát đề cương...">
             </div>
-            <button type="submit" class="btn btn-warning w-100 fw-semibold btn-sm">Gửi đánh giá</button>
+            <button type="submit" class="btn btn-warning w-100 fw-semibold btn-sm">
+              <%= userRating ? 'Cập nhật đánh giá' : 'Gửi đánh giá' %>
+            </button>
           </form>
         <% } else { %>
           <p class="text-muted small mb-0">Đăng nhập để chấm điểm sao cho tài liệu này.</p>
         <% } %>
       </div>
     </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-award text-primary me-2"></i>Nhận xét từ sinh viên (<%= ratings.length %>)</h6>
+        <% if (ratings.length === 0) { %>
+          <p class="text-muted small mb-0">Chưa có nhận xét chi tiết nào.</p>
+        <% } else { %>
+          <div class="vstack gap-2">
+            <% ratings.forEach(r => { %>
+              <div class="p-2 bg-light rounded-3 small">
+                <div class="d-flex justify-content-between align-items-center">
+                  <strong><%= r.ho_ten %></strong>
+                  <span class="text-warning fw-bold"><%= '★'.repeat(r.so_sao) %><%= '☆'.repeat(5 - r.so_sao) %></span>
+                </div>
+                <% if (r.nhan_xet) { %>
+                  <div class="text-muted mt-1"><%= r.nhan_xet %></div>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
   </div>
 </div>
+
+<% if (extUpper === 'PPTX' && fileExists) { %>
+<script src="/vendor/pptx-preview/pptx-preview.umd.js"></script>
+<script>
+(function () {
+  const fileUrl = '/documents/<%= doc.id_tai_lieu %>/file?viewer=1';
+  const outlineUrl = '/documents/<%= doc.id_tai_lieu %>/pptx-outline';
+  const BASE_W = 960;
+  let slideNaturalH = 540;
+
+  const viewport = document.getElementById('pptxViewport');
+  const scaleHost = document.getElementById('pptxScaleHost');
+  const container = document.getElementById('pptxContainer');
+  const loadingEl = document.getElementById('pptxLoading');
+  const errorEl = document.getElementById('pptxErrorBox');
+  const prevBtn = document.getElementById('btnPrevSlide');
+  const nextBtn = document.getElementById('btnNextSlide');
+  const slideCounter = document.getElementById('slideCounter');
+  const slideSelect = document.getElementById('slideSelect');
+  const btnModeSlide = document.getElementById('btnModeSlide');
+  const btnModeList = document.getElementById('btnModeList');
+  const btnFullscreen = document.getElementById('btnFullscreenPptx');
+
+  let cachedBuffer = null;
+  let previewer = null;
+  let currentMode = 'slide';
+  let slideCount = 0;
+  let scaleRaf = null;
+
+  function applyScale() {
+    if (!viewport || !scaleHost) return;
+    const availWidth = Math.max(280, viewport.clientWidth - (currentMode === 'list' ? 24 : 0));
+    const scale = Math.min(1, availWidth / BASE_W);
+    scaleHost.style.width = BASE_W + 'px';
+    scaleHost.style.transform = 'scale(' + scale + ')';
+    if (currentMode === 'slide') {
+      const scaledHeight = Math.round(slideNaturalH * scale);
+      scaleHost.style.height = slideNaturalH + 'px';
+      const targetH = scaledHeight + 'px';
+      if (viewport.style.height !== targetH) {
+        viewport.style.height = targetH;
+      }
+    } else {
+      const wrapper = container.querySelector('.pptx-preview-wrapper');
+      const naturalH = wrapper ? wrapper.scrollHeight : slideNaturalH;
+      scaleHost.style.height = Math.round(naturalH * scale) + 'px';
+      if (viewport.style.height !== '') {
+        viewport.style.height = '';
+      }
+    }
+  }
+
+  function scheduleScale() {
+    if (scaleRaf) cancelAnimationFrame(scaleRaf);
+    scaleRaf = requestAnimationFrame(() => {
+      scaleRaf = null;
+      applyScale();
+    });
+  }
+
+  function updateControls() {
+    if (!previewer || !slideCount) return;
+    const idx = Math.max(0, previewer.currentIndex || 0);
+    slideCounter.textContent = 'Slide ' + (idx + 1) + ' / ' + slideCount;
+    slideSelect.value = String(idx);
+    const isSlideMode = currentMode === 'slide';
+    prevBtn.disabled = !isSlideMode || slideCount <= 1;
+    nextBtn.disabled = !isSlideMode || slideCount <= 1;
+    slideSelect.disabled = !isSlideMode || slideCount <= 1;
+  }
+
+  function populateSlideSelect(count) {
+    slideSelect.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = 'Slide ' + (i + 1);
+      slideSelect.appendChild(opt);
+    }
+  }
+
+  async function renderMode(mode) {
+    if (!cachedBuffer || !window.pptxPreview) return;
+    currentMode = mode;
+    viewport.classList.toggle('list-mode', mode === 'list');
+    btnModeSlide.classList.toggle('active', mode === 'slide');
+    btnModeSlide.classList.toggle('btn-primary', mode === 'slide');
+    btnModeSlide.classList.toggle('btn-outline-primary', mode !== 'slide');
+    btnModeList.classList.toggle('active', mode === 'list');
+    btnModeList.classList.toggle('btn-primary', mode === 'list');
+    btnModeList.classList.toggle('btn-outline-primary', mode !== 'list');
+
+    if (previewer && typeof previewer.destroy === 'function') {
+      previewer.destroy();
+    }
+    container.innerHTML = '';
+
+    previewer = window.pptxPreview.init(container, {
+      width: BASE_W,
+      height: mode === 'slide' ? slideNaturalH : undefined,
+      mode: mode
+    });
+    if (previewer.wrapper) {
+      previewer.wrapper.style.overflowY = mode === 'slide' ? 'hidden' : 'visible';
+    }
+
+    await previewer.preview(cachedBuffer.slice(0));
+    slideCount = previewer.slideCount || (previewer.pptx && previewer.pptx.slides ? previewer.pptx.slides.length : 0);
+    if (!slideCount) {
+      throw new Error('Không tìm thấy slide hợp lệ trong tệp PPTX.');
+    }
+    populateSlideSelect(slideCount);
+    updateControls();
+    scheduleScale();
+  }
+
+  async function initPptxViewer() {
+    try {
+      if (!window.pptxPreview) {
+        throw new Error('Không thể tải thư viện trình chiếu PPTX.');
+      }
+      const resp = await fetch(fileUrl);
+      if (!resp.ok) {
+        throw new Error('Không thể tải dữ liệu tệp PPTX (HTTP ' + resp.status + ').');
+      }
+      cachedBuffer = await resp.arrayBuffer();
+
+      const probe = window.pptxPreview.init(document.createElement('div'), { width: BASE_W });
+      const meta = await probe.load(cachedBuffer.slice(0));
+      probe.destroy();
+      if (meta && meta.width && meta.height) {
+        slideNaturalH = Math.round(BASE_W * (meta.height / meta.width));
+      }
+
+      await renderMode('slide');
+      loadingEl.classList.add('d-none');
+    } catch (err) {
+      loadingEl.classList.add('d-none');
+      errorEl.classList.remove('d-none');
+      errorEl.innerHTML = '<strong>Không thể hiển thị trực quan tệp PPTX này:</strong> ' +
+        (err && err.message ? err.message : 'Lỗi định dạng') +
+        '. Bạn vẫn có thể xem nội dung ở tab <em>Nội dung chữ &amp; Ghi chú</em> hoặc tải tệp về máy.';
+      slideCounter.textContent = 'Không khả dụng';
+    }
+  }
+
+  prevBtn.addEventListener('click', () => {
+    if (!previewer || currentMode !== 'slide') return;
+    previewer.renderPreSlide();
+    updateControls();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    if (!previewer || currentMode !== 'slide') return;
+    previewer.renderNextSlide();
+    updateControls();
+  });
+
+  slideSelect.addEventListener('change', (e) => {
+    if (!previewer || currentMode !== 'slide') return;
+    previewer.renderSingleSlide(Number(e.target.value));
+    updateControls();
+  });
+
+  btnModeSlide.addEventListener('click', () => {
+    if (currentMode !== 'slide') renderMode('slide');
+  });
+
+  btnModeList.addEventListener('click', () => {
+    if (currentMode !== 'list') renderMode('list');
+  });
+
+  btnFullscreen.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      viewport.requestFullscreen && viewport.requestFullscreen();
+    } else {
+      document.exitFullscreen && document.exitFullscreen();
+    }
+  });
+
+  viewport.addEventListener('keydown', (e) => {
+    if (currentMode !== 'slide' || !previewer) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      previewer.renderNextSlide();
+      updateControls();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      previewer.renderPreSlide();
+      updateControls();
+    }
+  });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(scheduleScale).observe(viewport);
+  }
+  window.addEventListener('resize', scheduleScale);
+  document.addEventListener('fullscreenchange', () => setTimeout(scheduleScale, 80));
+
+  // Outline loader (nội dung chữ & ghi chú)
+  let outlineLoaded = false;
+  let outlineSlides = [];
+  const outlineTabBtn = document.getElementById('tab-outline-btn');
+  const outlineLoading = document.getElementById('outlineLoading');
+  const outlineContainer = document.getElementById('outlineContainer');
+  const outlineSearch = document.getElementById('outlineSearch');
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderOutline(keyword) {
+    const q = (keyword || '').trim().toLowerCase();
+    const filtered = !q
+      ? outlineSlides
+      : outlineSlides.filter((s) =>
+          (s.title + ' ' + s.lines.join(' ') + ' ' + s.notes.join(' ')).toLowerCase().includes(q)
+        );
+
+    if (filtered.length === 0) {
+      outlineContainer.innerHTML = '<div class="text-muted small text-center py-3">Không tìm thấy slide nào khớp từ khóa.</div>';
+      return;
+    }
+
+    outlineContainer.innerHTML = filtered.map((s) => {
+      const bullets = s.lines.length
+        ? '<ul class="mb-0 ps-3 small text-secondary">' + s.lines.map((l) => '<li>' + escapeHtml(l) + '</li>').join('') + '</ul>'
+        : '<div class="small text-muted fst-italic">(Slide không có văn bản bổ sung)</div>';
+      const notesHtml = s.notes && s.notes.length
+        ? '<div class="mt-2 p-2 bg-warning bg-opacity-10 border-start border-3 border-warning rounded-end small"><strong>Ghi chú giảng viên:</strong> ' + escapeHtml(s.notes.join(' ')) + '</div>'
+        : '';
+      return (
+        '<div class="card border rounded-3">' +
+          '<div class="card-body p-3">' +
+            '<div class="d-flex justify-content-between align-items-center mb-2">' +
+              '<h6 class="fw-bold mb-0 text-primary"><span class="badge bg-primary me-2">Slide ' + s.index + '</span>' + escapeHtml(s.title) + '</h6>' +
+            '</div>' +
+            bullets +
+            notesHtml +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  outlineTabBtn.addEventListener('shown.bs.tab', async () => {
+    if (outlineLoaded) return;
+    try {
+      const resp = await fetch(outlineUrl);
+      const data = await resp.json();
+      outlineLoading.classList.add('d-none');
+      if (!data.ok) {
+        outlineContainer.innerHTML = '<div class="alert alert-danger small">' + escapeHtml(data.message || 'Lỗi trích xuất nội dung') + '</div>';
+        return;
+      }
+      outlineSlides = data.slides || [];
+      outlineLoaded = true;
+      renderOutline('');
+    } catch (e) {
+      outlineLoading.classList.add('d-none');
+      outlineContainer.innerHTML = '<div class="alert alert-danger small">Không thể tải nội dung chữ của bài trình chiếu.</div>';
+    }
+  });
+
+  outlineSearch.addEventListener('input', (e) => {
+    if (outlineLoaded) renderOutline(e.target.value);
+  });
+
+  initPptxViewer();
+})();
+</script>
+<% } %>
 
 <%- include('../partials/footer') %>
