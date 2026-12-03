@@ -82,12 +82,14 @@
       </div>
     </div>
 
-    <!-- Trình đọc tài liệu trực tuyến (PPTX / PDF / TXT) -->
+    <!-- Trình đọc tài liệu trực tuyến (PPTX / PPT / DOCX / DOC / PDF / TXT) -->
     <div class="card border-0 shadow-sm rounded-4 mb-4">
       <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h5 class="fw-bold mb-0">
-          <% if (extUpper === 'PPTX') { %>
-            <i class="bi bi-easel-fill text-warning me-2"></i>Trình xem trực tiếp Slide PowerPoint (.PPTX)
+          <% if (extUpper === 'PPTX' || extUpper === 'PPT') { %>
+            <i class="bi bi-easel-fill text-warning me-2"></i>Trình xem trực tiếp Slide PowerPoint (.<%= extUpper %>)
+          <% } else if (extUpper === 'DOCX' || extUpper === 'DOC') { %>
+            <i class="bi bi-file-earmark-word-fill text-primary me-2"></i>Trình đọc trực tiếp Tài liệu Word (.<%= extUpper %>)
           <% } else if (extUpper === 'PDF') { %>
             <i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Xem trực tiếp tài liệu PDF
           <% } else if (extUpper === 'TXT') { %>
@@ -106,6 +108,32 @@
             <li class="nav-item" role="presentation">
               <button class="nav-link btn-sm py-1 px-3" id="tab-outline-btn" data-bs-toggle="tab" data-bs-target="#tab-outline" type="button" role="tab">
                 <i class="bi bi-list-ul me-1"></i>Nội dung chữ &amp; Ghi chú
+              </button>
+            </li>
+          </ul>
+        <% } else if (extUpper === 'PPT' && fileExists) { %>
+          <ul class="nav nav-pills nav-sm" id="pptTabNav" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active btn-sm py-1 px-3" id="tab-ppt-pdf-btn" data-bs-toggle="tab" data-bs-target="#tab-ppt-pdf" type="button" role="tab">
+                <i class="bi bi-display me-1"></i>Xem Slide trực quan
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link btn-sm py-1 px-3" id="tab-ppt-slides-btn" data-bs-toggle="tab" data-bs-target="#tab-ppt-slides" type="button" role="tab">
+                <i class="bi bi-list-ul me-1"></i>Nội dung từng Slide
+              </button>
+            </li>
+          </ul>
+        <% } else if ((extUpper === 'DOCX' || extUpper === 'DOC') && fileExists) { %>
+          <ul class="nav nav-pills nav-sm" id="wordTabNav" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active btn-sm py-1 px-3" id="tab-word-visual-btn" data-bs-toggle="tab" data-bs-target="#tab-word-visual" type="button" role="tab">
+                <i class="bi bi-file-earmark-richtext me-1"></i>Xem bản trình bày
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link btn-sm py-1 px-3" id="tab-word-text-btn" data-bs-toggle="tab" data-bs-target="#tab-word-text" type="button" role="tab">
+                <i class="bi bi-text-paragraph me-1"></i>Nội dung văn bản
               </button>
             </li>
           </ul>
@@ -169,6 +197,93 @@
                 <div class="spinner-border spinner-border-sm me-2"></div>Đang trích xuất nội dung các slide...
               </div>
               <div id="outlineContainer" class="vstack gap-3"></div>
+            </div>
+          </div>
+        <% } else if (extUpper === 'PPT') { %>
+          <div class="tab-content">
+            <!-- Tab 1: Bản PDF chuyển đổi trực quan từ .ppt -->
+            <div class="tab-pane fade show active" id="tab-ppt-pdf" role="tabpanel">
+              <div id="pptPdfLoading" class="text-center text-muted py-5 bg-light rounded-3">
+                <div class="spinner-border text-warning mb-2" role="status"></div>
+                <div class="small">Đang chuẩn bị bản trình chiếu trực quan từ tệp .PPT...</div>
+              </div>
+              <div id="pptPdfFallbackNotice" class="alert alert-info small d-none mb-0"></div>
+              <iframe id="pptPdfFrame" title="Xem trước Slide PPT" class="w-100 border rounded-3 bg-light d-none" style="height: 640px;"></iframe>
+            </div>
+
+            <!-- Tab 2: Trình đọc Slide Cards từ bộ phân tích nhị phân thuần JS -->
+            <div class="tab-pane fade" id="tab-ppt-slides" role="tabpanel">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 bg-light p-2 rounded-3">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" id="btnPptPrev" class="btn btn-outline-primary btn-sm" disabled>
+                    <i class="bi bi-chevron-left"></i> Trước
+                  </button>
+                  <span id="pptSlideCounter" class="badge bg-primary px-3 py-2">Đang tải...</span>
+                  <button type="button" id="btnPptNext" class="btn btn-outline-primary btn-sm" disabled>
+                    Sau <i class="bi bi-chevron-right"></i>
+                  </button>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="input-group input-group-sm" style="width: 220px;">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" id="pptSearch" class="form-control" placeholder="Tìm trong slide...">
+                  </div>
+                  <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" id="btnPptModeSingle" class="btn btn-primary active">Từng Slide</button>
+                    <button type="button" id="btnPptModeAll" class="btn btn-outline-primary">Tất cả</button>
+                  </div>
+                </div>
+              </div>
+              <div id="pptSlidesLoading" class="text-center text-muted py-4">
+                <div class="spinner-border spinner-border-sm me-2"></div>Đang đọc nội dung các slide từ tệp .PPT...
+              </div>
+              <div id="pptSlidesContainer" class="vstack gap-3"></div>
+            </div>
+          </div>
+        <% } else if (extUpper === 'DOCX') { %>
+          <div class="tab-content">
+            <!-- Tab 1: Xem bản trình bày Word trực quan (docx-preview) -->
+            <div class="tab-pane fade show active" id="tab-word-visual" role="tabpanel">
+              <div id="docxViewport" class="docx-stage-viewport">
+                <div id="docxLoading" class="text-center text-secondary py-5">
+                  <div class="spinner-border text-primary mb-2" role="status"></div>
+                  <div class="small">Đang tải và kết xuất tài liệu Word (.DOCX)...</div>
+                </div>
+                <div id="docxErrorBox" class="alert alert-warning d-none"></div>
+                <div id="docxContainer"></div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Văn bản trích xuất sao chép nhanh (mammoth) -->
+            <div class="tab-pane fade" id="tab-word-text" role="tabpanel">
+              <div id="wordTextLoading" class="text-center text-muted py-4">
+                <div class="spinner-border spinner-border-sm me-2"></div>Đang trích xuất nội dung văn bản...
+              </div>
+              <div id="wordTextContainer" class="word-html-body bg-light p-3 p-md-4 rounded-3 border"></div>
+            </div>
+          </div>
+        <% } else if (extUpper === 'DOC') { %>
+          <div class="tab-content">
+            <!-- Tab 1: Bản PDF chuyển đổi trực quan từ .doc -->
+            <div class="tab-pane fade show active" id="tab-word-visual" role="tabpanel">
+              <div id="docPdfLoading" class="text-center text-muted py-5 bg-light rounded-3">
+                <div class="spinner-border text-primary mb-2" role="status"></div>
+                <div class="small">Đang chuẩn bị bản xem trực quan từ tệp .DOC...</div>
+              </div>
+              <div id="docPdfFallbackNotice" class="alert alert-info small d-none mb-0"></div>
+              <iframe id="docPdfFrame" title="Xem trước Word DOC" class="w-100 border rounded-3 bg-light d-none" style="height: 680px;"></iframe>
+            </div>
+
+            <!-- Tab 2: Nội dung văn bản trích xuất thuần JS (word-extractor) -->
+            <div class="tab-pane fade" id="tab-word-text" role="tabpanel">
+              <div class="input-group input-group-sm mb-3">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" id="docSearch" class="form-control" placeholder="Tìm kiếm đoạn văn bản trong tài liệu...">
+              </div>
+              <div id="wordTextLoading" class="text-center text-muted py-4">
+                <div class="spinner-border spinner-border-sm me-2"></div>Đang trích xuất nội dung tệp .DOC...
+              </div>
+              <div id="wordTextContainer" class="word-html-body bg-light p-3 p-md-4 rounded-3 border"></div>
             </div>
           </div>
         <% } else if (extUpper === 'PDF') { %>
@@ -556,6 +671,328 @@
   });
 
   initPptxViewer();
+})();
+</script>
+<% } else if (extUpper === 'PPT' && fileExists) { %>
+<script>
+(function () {
+  const pdfUrl = '/documents/<%= doc.id_tai_lieu %>/office-pdf';
+  const outlineUrl = '/documents/<%= doc.id_tai_lieu %>/ppt-outline';
+
+  const pdfLoading = document.getElementById('pptPdfLoading');
+  const pdfNotice = document.getElementById('pptPdfFallbackNotice');
+  const pdfFrame = document.getElementById('pptPdfFrame');
+  const slidesTabBtn = document.getElementById('tab-ppt-slides-btn');
+  const slidesLoading = document.getElementById('pptSlidesLoading');
+  const slidesContainer = document.getElementById('pptSlidesContainer');
+  const slideCounter = document.getElementById('pptSlideCounter');
+  const btnPrev = document.getElementById('btnPptPrev');
+  const btnNext = document.getElementById('btnPptNext');
+  const btnSingle = document.getElementById('btnPptModeSingle');
+  const btnAll = document.getElementById('btnPptModeAll');
+  const searchInput = document.getElementById('pptSearch');
+
+  let slides = [];
+  let currentIdx = 0;
+  let mode = 'single';
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderSlideCard(s) {
+    const bullets = s.lines && s.lines.length
+      ? '<ul class="mb-0 ps-3 text-dark">' + s.lines.map((l) => '<li class="mb-1">' + escapeHtml(l) + '</li>').join('') + '</ul>'
+      : '<p class="text-muted fst-italic mb-0 small">(Slide không có văn bản bổ sung)</p>';
+    const notesHtml = s.notes && s.notes.length
+      ? '<div class="mt-3 p-2 bg-warning bg-opacity-10 border-start border-3 border-warning rounded-end small"><strong>Ghi chú:</strong> ' + escapeHtml(s.notes.join(' ')) + '</div>'
+      : '';
+    return (
+      '<div class="card border shadow-sm rounded-3">' +
+        '<div class="card-header bg-primary text-white py-2 px-3 d-flex justify-content-between align-items-center">' +
+          '<span class="fw-bold">' + escapeHtml(s.title) + '</span>' +
+          '<span class="badge bg-light text-primary">Slide ' + s.index + '/' + slides.length + '</span>' +
+        '</div>' +
+        '<div class="card-body p-3 p-md-4 bg-white">' + bullets + notesHtml + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderPptSlides() {
+    if (!slides.length) {
+      slidesContainer.innerHTML = '<div class="alert alert-warning small mb-0">Không trích xuất được văn bản từ tệp PPT này.</div>';
+      slideCounter.textContent = '0 Slide';
+      return;
+    }
+
+    const q = (searchInput.value || '').trim().toLowerCase();
+    if (q) {
+      const matched = slides.filter((s) =>
+        (s.title + ' ' + (s.lines || []).join(' ') + ' ' + (s.notes || []).join(' ')).toLowerCase().includes(q)
+      );
+      slideCounter.textContent = matched.length + ' / ' + slides.length + ' khớp';
+      btnPrev.disabled = true;
+      btnNext.disabled = true;
+      slidesContainer.innerHTML = matched.length
+        ? matched.map(renderSlideCard).join('')
+        : '<div class="text-muted text-center py-3 small">Không tìm thấy slide nào khớp từ khóa.</div>';
+      return;
+    }
+
+    if (mode === 'single') {
+      slideCounter.textContent = 'Slide ' + (currentIdx + 1) + ' / ' + slides.length;
+      btnPrev.disabled = slides.length <= 1;
+      btnNext.disabled = slides.length <= 1;
+      slidesContainer.innerHTML = renderSlideCard(slides[currentIdx]);
+    } else {
+      slideCounter.textContent = slides.length + ' Slide';
+      btnPrev.disabled = true;
+      btnNext.disabled = true;
+      slidesContainer.innerHTML = slides.map(renderSlideCard).join('');
+    }
+  }
+
+  btnPrev.addEventListener('click', () => {
+    if (!slides.length) return;
+    currentIdx = currentIdx > 0 ? currentIdx - 1 : slides.length - 1;
+    renderPptSlides();
+  });
+
+  btnNext.addEventListener('click', () => {
+    if (!slides.length) return;
+    currentIdx = currentIdx < slides.length - 1 ? currentIdx + 1 : 0;
+    renderPptSlides();
+  });
+
+  btnSingle.addEventListener('click', () => {
+    mode = 'single';
+    btnSingle.classList.add('active', 'btn-primary');
+    btnSingle.classList.remove('btn-outline-primary');
+    btnAll.classList.remove('active', 'btn-primary');
+    btnAll.classList.add('btn-outline-primary');
+    renderPptSlides();
+  });
+
+  btnAll.addEventListener('click', () => {
+    mode = 'all';
+    btnAll.classList.add('active', 'btn-primary');
+    btnAll.classList.remove('btn-outline-primary');
+    btnSingle.classList.remove('active', 'btn-primary');
+    btnSingle.classList.add('btn-outline-primary');
+    renderPptSlides();
+  });
+
+  searchInput.addEventListener('input', renderPptSlides);
+
+  async function loadPptOutline() {
+    try {
+      const resp = await fetch(outlineUrl);
+      const data = await resp.json();
+      slidesLoading.classList.add('d-none');
+      if (!data.ok) {
+        slidesContainer.innerHTML = '<div class="alert alert-danger small">' + escapeHtml(data.message || 'Lỗi đọc tệp PPT.') + '</div>';
+        return;
+      }
+      slides = data.slides || [];
+      renderPptSlides();
+    } catch (e) {
+      slidesLoading.classList.add('d-none');
+      slidesContainer.innerHTML = '<div class="alert alert-danger small">Không thể đọc nội dung tệp PPT.</div>';
+    }
+  }
+
+  async function loadPptPdf() {
+    try {
+      const resp = await fetch(pdfUrl);
+      pdfLoading.classList.add('d-none');
+      if (resp.ok) {
+        const blob = await resp.blob();
+        pdfFrame.src = URL.createObjectURL(blob) + '#view=FitH';
+        pdfFrame.classList.remove('d-none');
+        return;
+      }
+      const errData = await resp.json().catch(() => ({}));
+      pdfNotice.textContent = errData.message || 'Đang dùng chế độ đọc văn bản từng slide.';
+      pdfNotice.classList.remove('d-none');
+      if (slidesTabBtn && window.bootstrap) {
+        new bootstrap.Tab(slidesTabBtn).show();
+      }
+    } catch (e) {
+      pdfLoading.classList.add('d-none');
+      pdfNotice.textContent = 'Không thể dựng bản PDF; đang chuyển sang chế độ đọc văn bản từng slide.';
+      pdfNotice.classList.remove('d-none');
+      if (slidesTabBtn && window.bootstrap) {
+        new bootstrap.Tab(slidesTabBtn).show();
+      }
+    }
+  }
+
+  loadPptOutline();
+  loadPptPdf();
+})();
+</script>
+<% } else if (extUpper === 'DOCX' && fileExists) { %>
+<script src="/vendor/jszip/jszip.min.js"></script>
+<script src="/vendor/docx-preview/docx-preview.min.js"></script>
+<script>
+(function () {
+  const fileUrl = '/documents/<%= doc.id_tai_lieu %>/file';
+  const wordContentUrl = '/documents/<%= doc.id_tai_lieu %>/word-content';
+
+  const loadingEl = document.getElementById('docxLoading');
+  const errorBox = document.getElementById('docxErrorBox');
+  const container = document.getElementById('docxContainer');
+  const textTabBtn = document.getElementById('tab-word-text-btn');
+  const textLoading = document.getElementById('wordTextLoading');
+  const textContainer = document.getElementById('wordTextContainer');
+  let textLoaded = false;
+
+  async function initDocx() {
+    try {
+      if (!window.docx || typeof window.docx.renderAsync !== 'function') {
+        throw new Error('Không thể tải thư viện đọc DOCX.');
+      }
+      const resp = await fetch(fileUrl);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const buf = await resp.arrayBuffer();
+      await window.docx.renderAsync(buf, container, null, {
+        inWrapper: true,
+        ignoreWidth: false,
+        breakPages: true,
+        useBase64URL: true
+      });
+      loadingEl.classList.add('d-none');
+    } catch (err) {
+      loadingEl.classList.add('d-none');
+      errorBox.classList.remove('d-none');
+      errorBox.innerHTML = '<strong>Không thể dựng bản trình bày DOCX:</strong> ' + (err.message || 'Lỗi định dạng') +
+        '. Bạn có thể chuyển sang tab <em>Nội dung văn bản</em> hoặc tải tệp về máy.';
+    }
+  }
+
+  textTabBtn.addEventListener('shown.bs.tab', async () => {
+    if (textLoaded) return;
+    try {
+      const resp = await fetch(wordContentUrl);
+      const data = await resp.json();
+      textLoading.classList.add('d-none');
+      if (!data.ok) {
+        textContainer.innerHTML = '<div class="alert alert-danger small mb-0">' + (data.message || 'Không thể trích xuất văn bản.') + '</div>';
+        return;
+      }
+      textContainer.innerHTML = data.html || '<p class="text-muted mb-0">(Tài liệu không có nội dung văn bản)</p>';
+      textLoaded = true;
+    } catch (e) {
+      textLoading.classList.add('d-none');
+      textContainer.innerHTML = '<div class="alert alert-danger small mb-0">Lỗi tải nội dung văn bản Word.</div>';
+    }
+  });
+
+  initDocx();
+})();
+</script>
+<% } else if (extUpper === 'DOC' && fileExists) { %>
+<script>
+(function () {
+  const pdfUrl = '/documents/<%= doc.id_tai_lieu %>/office-pdf';
+  const wordContentUrl = '/documents/<%= doc.id_tai_lieu %>/word-content';
+
+  const pdfLoading = document.getElementById('docPdfLoading');
+  const pdfNotice = document.getElementById('docPdfFallbackNotice');
+  const pdfFrame = document.getElementById('docPdfFrame');
+  const textTabBtn = document.getElementById('tab-word-text-btn');
+  const textLoading = document.getElementById('wordTextLoading');
+  const textContainer = document.getElementById('wordTextContainer');
+  const searchInput = document.getElementById('docSearch');
+
+  let docData = null;
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderDocText() {
+    if (!docData) return;
+    const q = (searchInput.value || '').trim().toLowerCase();
+    const paragraphs = (docData.body || '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
+    const filtered = !q ? paragraphs : paragraphs.filter((p) => p.toLowerCase().includes(q));
+
+    let html = '';
+    if (docData.headers) {
+      html += '<div class="small text-muted border-bottom pb-2 mb-3"><strong>Đầu trang:</strong> ' + escapeHtml(docData.headers) + '</div>';
+    }
+    if (filtered.length === 0) {
+      html += '<p class="text-muted small mb-0">Không có đoạn văn bản phù hợp.</p>';
+    } else {
+      html += filtered.map((p) => '<p class="mb-2">' + escapeHtml(p) + '</p>').join('');
+    }
+    if (docData.textboxes) {
+      html += '<div class="mt-3 p-2 bg-white border rounded small"><strong>Hộp văn bản:</strong><br>' + escapeHtml(docData.textboxes).replace(/\n/g, '<br>') + '</div>';
+    }
+    if (docData.footnotes) {
+      html += '<div class="mt-3 p-2 bg-white border rounded small"><strong>Chú thích:</strong><br>' + escapeHtml(docData.footnotes).replace(/\n/g, '<br>') + '</div>';
+    }
+    if (docData.footers) {
+      html += '<div class="small text-muted border-top pt-2 mt-3"><strong>Chân trang:</strong> ' + escapeHtml(docData.footers) + '</div>';
+    }
+    textContainer.innerHTML = html;
+  }
+
+  searchInput.addEventListener('input', renderDocText);
+
+  async function loadDocText() {
+    try {
+      const resp = await fetch(wordContentUrl);
+      const data = await resp.json();
+      textLoading.classList.add('d-none');
+      if (!data.ok) {
+        textContainer.innerHTML = '<div class="alert alert-danger small mb-0">' + escapeHtml(data.message || 'Lỗi đọc tệp .DOC') + '</div>';
+        return;
+      }
+      docData = data;
+      renderDocText();
+    } catch (e) {
+      textLoading.classList.add('d-none');
+      textContainer.innerHTML = '<div class="alert alert-danger small mb-0">Không thể đọc nội dung tệp .DOC.</div>';
+    }
+  }
+
+  async function loadDocPdf() {
+    try {
+      const resp = await fetch(pdfUrl);
+      pdfLoading.classList.add('d-none');
+      if (resp.ok) {
+        const blob = await resp.blob();
+        pdfFrame.src = URL.createObjectURL(blob) + '#view=FitH';
+        pdfFrame.classList.remove('d-none');
+        return;
+      }
+      const errData = await resp.json().catch(() => ({}));
+      pdfNotice.textContent = errData.message || 'Đang hiển thị nội dung văn bản trích xuất.';
+      pdfNotice.classList.remove('d-none');
+      if (textTabBtn && window.bootstrap) {
+        new bootstrap.Tab(textTabBtn).show();
+      }
+    } catch (e) {
+      pdfLoading.classList.add('d-none');
+      pdfNotice.textContent = 'Đang hiển thị nội dung văn bản trích xuất.';
+      pdfNotice.classList.remove('d-none');
+      if (textTabBtn && window.bootstrap) {
+        new bootstrap.Tab(textTabBtn).show();
+      }
+    }
+  }
+
+  loadDocText();
+  loadDocPdf();
 })();
 </script>
 <% } %>

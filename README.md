@@ -39,7 +39,7 @@ Trong quá trình học tập tại Khoa Công nghệ Thông tin (UED), tài li�
 
 - **Chuẩn hóa dữ liệu học thuật:** Xây dựng lược đồ cơ sở dữ liệu quan hệ gồm **20 bảng** đạt chuẩn 3NF, đảm bảo toàn vẹn tham chiếu khóa ngoại và hỗ trợ truy vết lịch sử thao tác.
 - **Tổ chức mã nguồn theo mô hình MVC:** Tách biệt rõ ràng giữa tầng truy vấn dữ liệu (`Models`), tầng điều hướng và xử lý nghiệp vụ (`Controllers`, `Routes`, `Middlewares`, `Utils`) và tầng hiển thị giao diện (`Views`).
-- **Đọc trực tuyến đa định dạng:** Hỗ trợ tìm kiếm đa điều kiện, lọc theo định dạng, sắp xếp, phân trang và **xem trực tiếp trên trình duyệt đối với PDF, PPTX (trình chiếu từng slide, cuộn toàn bộ, toàn màn hình, trích xuất nội dung chữ & ghi chú slide) và TXT**.
+- **Đọc trực tuyến đa định dạng:** Hỗ trợ tìm kiếm đa điều kiện, lọc theo định dạng, sắp xếp, phân trang và **xem trực tiếp trên trình duyệt đối với PDF, PPTX & PPT (trình chiếu từng slide, cuộn toàn bộ, toàn màn hình, chuyển đổi PDF & trích xuất nội dung chữ/ghi chú), DOCX & DOC (render trang Word trực tiếp với `docx-preview`, chuyển đổi PDF và trích xuất văn bản với `mammoth`/`word-extractor`) và TXT**.
 - **Bảo mật & Toàn vẹn hệ thống:** Kiểm soát truy cập dựa trên vai trò (RBAC), chặn truy cập trái phép tài liệu chưa duyệt (`PENDING`/`REJECTED`/`HIDDEN`), băm mật khẩu `scrypt` có salt, khóa tạm khi đăng nhập sai nhiều lần, lưu nhật ký đăng nhập và giới hạn dung lượng tệp tải lên tối đa 25MB.
 
 ---
@@ -54,8 +54,10 @@ Trong quá trình học tập tại Khoa Công nghệ Thông tin (UED), tài li�
 | **Database Driver** | `mysql2` (`^3.11.3`) | Kết nối Connection Pool bất đồng bộ (`Promise`) và chống SQL Injection |
 | **Template Engine** | EJS (`^3.1.10`) | Render giao diện động phía server và tái sử dụng layout dùng chung |
 | **Frontend UI** | Bootstrap 5.3 + Bootstrap Icons | Thiết kế giao diện chuẩn học thuật, tương thích máy tính và điện thoại |
-| **PPTX Viewer & Parser** | `pptx-preview`, `jszip` | Trình chiếu slide `.pptx` trực tiếp trên trình duyệt & trích xuất outline/ghi chú |
-| **Seed Generators** | `pptxgenjs`, `pdfkit` | Sinh bộ tài liệu mẫu `.pptx` và `.pdf` cho hệ thống |
+| **PPTX / PPT Viewer** | `pptx-preview`, `jszip`, `cfb` | Trình chiếu `.pptx` trực tiếp, phân tích slide/ghi chú `.pptx` & `.ppt` |
+| **Word (.DOCX / .DOC)** | `docx-preview`, `mammoth`, `word-extractor` | Render trang Word `.docx` chuẩn bố cục và trích xuất văn bản `.docx` / `.doc` |
+| **Office COM / LibreOffice** | `convertOfficeCom.ps1` / `soffice` | Chuyển `.doc`/`.ppt` sang bản xem PDF có bộ nhớ đệm khi máy có Office |
+| **Seed Generators** | `pptxgenjs`, `pdfkit`, `docx` | Sinh bộ tài liệu mẫu `.pptx`, `.pdf`, `.docx`, `.doc` và `.ppt` cho hệ thống |
 | **File Upload** | Multer (`^1.4.5-lts.1`) | Tiếp nhận, lọc định dạng và lưu trữ tệp tài liệu vào thư mục máy chủ |
 | **Session & Config** | `express-session`, `dotenv` | Quản lý phiên đăng nhập người dùng và biến môi trường cấu hình |
 
@@ -70,7 +72,7 @@ web_ued_doc_share/
 ├── controllers/
 │   ├── adminController.js         # Xử lý kiểm duyệt tài liệu, xóa học liệu, thêm học phần, khóa/mở tài khoản
 │   ├── authController.js          # Xử lý đăng ký, đăng nhập, đăng xuất và ghi log phiên
-│   └── documentController.js      # Xử lý tìm kiếm, upload, chi tiết, xem file/PPTX, tải về, bình luận, đánh giá
+│   └── documentController.js      # Xử lý tìm kiếm, upload, chi tiết, xem PDF/PPT/PPTX/DOC/DOCX, tải về, bình luận
 ├── database/
 │   └── ued_docshare_mysql.sql     # Kịch bản khởi tạo 20 bảng CSDL, ràng buộc và dữ liệu mẫu
 ├── middlewares/
@@ -81,12 +83,15 @@ web_ued_doc_share/
 │   ├── documentModel.js           # Truy vấn Tài liệu, Bình luận, Đánh giá, Tủ sách & Kiểm duyệt
 │   └── userModel.js               # Truy vấn Tài khoản, Hồ sơ sinh viên, Vai trò và Log đăng nhập
 ├── public/
-│   └── uploads/documents/         # Thư mục lưu trữ tệp tin tài liệu mẫu (.pdf, .pptx)
+│   ├── cache_previews/            # Thư mục cache bản xem PDF sinh tự động từ .doc / .ppt
+│   └── uploads/documents/         # Thư mục lưu trữ tệp tin tài liệu mẫu (.pdf, .pptx, .ppt, .docx, .doc)
 ├── routes/
 │   ├── adminRoutes.js             # Định tuyến khu vực quản trị (/admin/*)
 │   ├── authRoutes.js              # Định tuyến xác thực (/login, /register, /logout)
 │   └── documentRoutes.js          # Định tuyến kho tài liệu, chi tiết, xem trước, upload và tủ sách
 ├── utils/
+│   ├── convertOfficeCom.ps1       # Script chuyển đổi .doc / .ppt trên Windows khi có Microsoft Office
+│   ├── officeExtractor.js         # Trích xuất văn bản .docx / .doc, bóc tách slide .ppt và quản lý cache PDF
 │   └── pptxExtractor.js           # Trích xuất nội dung slide/ghi chú PPTX & chuẩn hóa tệp khi xem trước
 ├── views/
 │   ├── admin/
@@ -96,17 +101,17 @@ web_ued_doc_share/
 │   │   └── register.ejs           # Giao diện đăng ký tài khoản sinh viên mới
 │   ├── documents/
 │   │   ├── bookshelf.ejs          # Giao diện tủ sách cá nhân & ghi chú ôn tập của sinh viên
-│   │   ├── detail.ejs             # Chi tiết tài liệu, trình xem PDF/PPTX/TXT, bình luận & đánh giá
+│   │   ├── detail.ejs             # Chi tiết tài liệu, trình xem PDF/PPT/PPTX/DOC/DOCX/TXT, bình luận & đánh giá
 │   │   ├── index.ejs              # Trang chủ kho học liệu, thống kê, bộ lọc tìm kiếm & phân trang
 │   │   └── upload.ejs             # Biểu mẫu đóng góp tài liệu học tập
 │   └── partials/
 │       ├── footer.ejs             # Chân trang dùng chung
 │       └── header.ejs             # Thanh điều hướng (Navbar) và thông báo trạng thái (Flash)
 ├── .env.example                   # Tệp mẫu cấu hình biến môi trường
-├── .gitignore                     # Danh sách tệp/thư mục loại trừ khỏi Git (node_modules, .env)
+├── .gitignore                     # Danh sách tệp/thư mục loại trừ khỏi Git (node_modules, .env, cache_previews)
 ├── app.js                         # Điểm khởi chạy chính của ứng dụng Express MVC
 ├── generate-pdfs.js               # Script tạo 2 tệp PDF khởi tạo ban đầu
-├── seed-data.js                   # Script sinh thêm tài khoản SV, học phần, tài liệu PDF & PPTX mẫu
+├── seed-data.js                   # Script sinh tài khoản SV, học phần và tài liệu mẫu PDF/PPTX/PPT/DOCX/DOC
 ├── package.json                   # Khai báo thông tin dự án và các gói phụ thuộc
 └── README.md                      # Tài liệu hướng dẫn và đặc tả dự án
 ```
@@ -149,7 +154,7 @@ Cơ sở dữ liệu `ued_docshare` được thiết kế gồm **20 bảng** ch
 | Nhóm chức năng | Khách vãng lai (Guest) | Sinh viên (`STUDENT`) | Kiểm duyệt viên (`MODERATOR`) | Quản trị viên (`ADMIN`) |
 | :--- | :---: | :---: | :---: | :---: |
 | Xem danh sách, lọc định dạng, tìm kiếm & sắp xếp tài liệu | ✅ | ✅ | ✅ | ✅ |
-| Xem chi tiết, đọc trực tiếp PDF/PPTX/TXT & tải tài liệu | ✅ | ✅ | ✅ | ✅ |
+| Xem chi tiết, đọc trực tiếp PDF/PPT/PPTX/DOC/DOCX/TXT & tải tài liệu | ✅ | ✅ | ✅ | ✅ |
 | Đăng ký tài khoản sinh viên & Đăng nhập hệ thống | ✅ | ✅ | ✅ | ✅ |
 | Đóng góp (Upload) tài liệu học tập mới | ❌ | ✅ *(Chờ duyệt)* | ✅ *(Duyệt ngay)* | ✅ *(Duyệt ngay)* |
 | Bình luận thảo luận & Đánh giá sao chất lượng | ❌ | ✅ | ✅ | ✅ |

@@ -26,7 +26,7 @@
   <div class="row align-items-center">
     <div class="col-lg-8">
       <h3 class="fw-bold text-primary mb-1">Kho Tài Liệu Học Tập Theo Học Phần — CNTT UED</h3>
-      <p class="text-muted mb-3">Tra cứu slide bài giảng (hỗ trợ xem trực tuyến PDF &amp; PPTX), đề thi các khóa trước và báo cáo đồ án chuẩn theo học phần.</p>
+      <p class="text-muted mb-3">Tra cứu slide bài giảng (hỗ trợ xem trực tuyến PDF, PPT/PPTX, DOC/DOCX, TXT), đề thi các khóa trước và báo cáo đồ án chuẩn theo học phần.</p>
       <div class="d-flex flex-wrap gap-2 small">
         <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">
           <i class="bi bi-file-earmark-text me-1"></i><strong><%= stats.approvedDocs %></strong> Tài liệu công khai
@@ -83,13 +83,13 @@
           <% }) %>
         </select>
       </div>
-      <div style="flex: 0 1 125px;">
+      <div style="flex: 0 1 140px;">
         <label class="form-label small fw-semibold text-muted">Định dạng</label>
         <select name="dinh_dang" class="form-select">
           <option value="">Tất cả</option>
           <option value="PDF" <%= filters.dinh_dang === 'PDF' ? 'selected' : '' %>>PDF</option>
-          <option value="PPTX" <%= filters.dinh_dang === 'PPTX' ? 'selected' : '' %>>PPTX</option>
-          <option value="DOCX" <%= filters.dinh_dang === 'DOCX' ? 'selected' : '' %>>DOCX</option>
+          <option value="PPTX" <%= filters.dinh_dang === 'PPTX' || filters.dinh_dang === 'PPT' ? 'selected' : '' %>>PPT / PPTX</option>
+          <option value="DOCX" <%= filters.dinh_dang === 'DOCX' || filters.dinh_dang === 'DOC' ? 'selected' : '' %>>DOC / DOCX</option>
           <option value="OTHER" <%= filters.dinh_dang === 'OTHER' ? 'selected' : '' %>>Khác</option>
         </select>
       </div>
@@ -168,10 +168,15 @@
 
             <div class="d-flex gap-2 mt-3">
               <a href="/documents/<%= doc.id_tai_lieu %>" class="btn btn-outline-primary btn-sm flex-grow-1">
-                <% if (doc.dinh_dang_tep === 'PPTX') { %>
+                <% const extCard = (doc.dinh_dang_tep || '').toUpperCase(); %>
+                <% if (extCard === 'PPTX' || extCard === 'PPT') { %>
                   <i class="bi bi-easel me-1"></i>Đọc Slide trực tuyến
-                <% } else if (doc.dinh_dang_tep === 'PDF') { %>
+                <% } else if (extCard === 'DOCX' || extCard === 'DOC') { %>
+                  <i class="bi bi-file-earmark-word me-1"></i>Đọc Word trực tuyến
+                <% } else if (extCard === 'PDF') { %>
                   <i class="bi bi-file-earmark-pdf me-1"></i>Đọc &amp; Chi tiết
+                <% } else if (extCard === 'TXT') { %>
+                  <i class="bi bi-file-text me-1"></i>Đọc &amp; Chi tiết
                 <% } else { %>
                   Xem chi tiết
                 <% } %>

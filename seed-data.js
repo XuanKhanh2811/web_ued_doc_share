@@ -1,7 +1,22 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const PDFDocument = require('pdfkit');
 const PptxGenJS = require('pptxgenjs');
+const {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  HeadingLevel,
+  Table,
+  TableRow,
+  TableCell,
+  WidthType,
+  AlignmentType,
+  ShadingType
+} = require('docx');
 require('dotenv').config();
 
 const db = require('./config/db');
@@ -69,6 +84,10 @@ function buildPdfFile(relPath, layout, pagesFn) {
 
 async function buildPptxDeck(relPath, spec) {
   const outputPath = path.join(__dirname, 'public', relPath.replace(/^\//, ''));
+  return buildPptxDeckToPath(outputPath, spec);
+}
+
+async function buildPptxDeckToPath(outputPath, spec) {
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 
   const pptx = new PptxGenJS();
@@ -239,6 +258,223 @@ async function buildPptxDeck(relPath, spec) {
     await fs.promises.writeFile(outputPath, cleanBuf);
   }
   return fs.statSync(outputPath).size;
+}
+
+function runOfficeComConvert(mode, inputPath, outputPath) {
+  const scriptPath = path.join(__dirname, 'utils', 'convertOfficeCom.ps1');
+  execFileSync(
+    'powershell',
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, '-Mode', mode, '-InputPath', inputPath, '-OutputPath', outputPath],
+    { timeout: 60000, windowsHide: true }
+  );
+}
+
+async function buildWordDocxBuffer(spec) {
+  const children = [
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 80 },
+      children: [
+        new TextRun({
+          text: 'TRƯỜNG ĐẠI HỌC SƯ PHẠM - ĐẠI HỌC ĐÀ NẴNG | KHOA TIN HỌC',
+          bold: true,
+          size: 20,
+          color: '1565C0',
+          font: 'Arial'
+        })
+      ]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 100 },
+      children: [
+        new TextRun({
+          text: spec.docHeading,
+          bold: true,
+          size: 32,
+          color: '0D47A1',
+          font: 'Arial'
+        })
+      ]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 220 },
+      children: [
+        new TextRun({
+          text: `Học phần: ${spec.courseCode} — ${spec.docSubtitle}`,
+          italics: true,
+          size: 21,
+          color: '475569',
+          font: 'Arial'
+        })
+      ]
+    })
+  ];
+
+  for (const sec of spec.sections) {
+    children.push(
+      new Paragraph({
+        heading: HeadingLevel.HEADING_2,
+        spacing: { before: 180, after: 100 },
+        children: [
+          new TextRun({
+            text: sec.heading,
+            bold: true,
+            size: 26,
+            color: '0D47A1',
+            font: 'Arial'
+          })
+        ]
+      })
+    );
+
+    if (sec.intro) {
+      children.push(
+        new Paragraph({
+          spacing: { after: 100 },
+          children: [new TextRun({ text: sec.intro, size: 22, font: 'Arial', color: '1E293B' })]
+        })
+      );
+    }
+
+    for (const item of sec.bullets || []) {
+      children.push(
+        new Paragraph({
+          bullet: { level: 0 },
+          spacing: { after: 70 },
+          children: [new TextRun({ text: item, size: 22, font: 'Arial', color: '1E293B' })]
+        })
+      );
+    }
+  }
+
+  if (spec.table && spec.table.length > 0) {
+    children.push(
+      new Paragraph({
+        heading: HeadingLevel.HEADING_2,
+        spacing: { before: 200, after: 100 },
+        children: [
+          new TextRun({
+            text: spec.tableTitle || 'Bảng tổng hợp so sánh',
+            bold: true,
+            size: 26,
+            color: '0D47A1',
+            font: 'Arial'
+          })
+        ]
+      })
+    );
+
+    const rows = spec.table.map((rowCells, rowIdx) =>
+      new TableRow({
+        tableHeader: rowIdx === 0,
+        children: rowCells.map((cellText) =>
+          new TableCell({
+            shading: rowIdx === 0 ? { fill: '0D47A1', type: ShadingType.CLEAR, color: 'auto' } : undefined,
+            children: [
+              new Paragraph({
+                spacing: { before: 60, after: 60 },
+                children: [
+                  new TextRun({
+                    text: cellText,
+                    bold: rowIdx === 0,
+                    size: 20,
+                    color: rowIdx === 0 ? 'FFFFFF' : '1E293B',
+                    font: 'Arial'
+                  })
+                ]
+              })
+            ]
+          })
+        )
+      })
+    );
+
+    children.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows
+      })
+    );
+  }
+
+  children.push(
+    new Paragraph({
+      spacing: { before: 240 },
+      children: [
+        new TextRun({
+          text: 'Nguồn học liệu: UED DocShare — Hệ thống Chia sẻ Học liệu Sinh viên CNTT',
+          italics: true,
+          size: 19,
+          color: '64748B',
+          font: 'Arial'
+        })
+      ]
+    })
+  );
+
+  const doc = new Document({
+    creator: 'UED DocShare - Khoa CNTT',
+    title: spec.title,
+    sections: [{ children }]
+  });
+  return Packer.toBuffer(doc);
+}
+
+async function buildDocxFile(relPath, spec) {
+  const outputPath = path.join(__dirname, 'public', relPath.replace(/^\//, ''));
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  const buf = await buildWordDocxBuffer(spec);
+  await fs.promises.writeFile(outputPath, buf);
+  return buf.length;
+}
+
+async function buildDocFile(relPath, spec) {
+  const outputPath = path.join(__dirname, 'public', relPath.replace(/^\//, ''));
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+
+  const forceRegen = process.argv.includes('--regen-legacy');
+  if (!forceRegen && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 2048) {
+    return fs.statSync(outputPath).size;
+  }
+
+  if (process.platform !== 'win32') {
+    throw new Error(`Thieu tep mau .doc (${outputPath}) va khong co Word COM tren he dieu hanh nay.`);
+  }
+
+  const tempDocx = path.join(os.tmpdir(), `ued_seed_${Date.now()}_${Math.random().toString(16).slice(2)}.docx`);
+  try {
+    const buf = await buildWordDocxBuffer(spec);
+    await fs.promises.writeFile(tempDocx, buf);
+    runOfficeComConvert('DOCX_TO_DOC', tempDocx, outputPath);
+    return fs.statSync(outputPath).size;
+  } finally {
+    await fs.promises.unlink(tempDocx).catch(() => {});
+  }
+}
+
+async function buildPptFile(relPath, spec) {
+  const outputPath = path.join(__dirname, 'public', relPath.replace(/^\//, ''));
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+
+  const forceRegen = process.argv.includes('--regen-legacy');
+  if (!forceRegen && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 4096) {
+    return fs.statSync(outputPath).size;
+  }
+
+  if (process.platform !== 'win32') {
+    throw new Error(`Thieu tep mau .ppt (${outputPath}) va khong co PowerPoint COM tren he dieu hanh nay.`);
+  }
+
+  const tempPptx = path.join(os.tmpdir(), `ued_seed_${Date.now()}_${Math.random().toString(16).slice(2)}.pptx`);
+  try {
+    await buildPptxDeckToPath(tempPptx, spec);
+    runOfficeComConvert('PPTX_TO_PPT', tempPptx, outputPath);
+    return fs.statSync(outputPath).size;
+  } finally {
+    await fs.promises.unlink(tempPptx).catch(() => {});
+  }
 }
 
 const STUDENT_ACCOUNTS = [
@@ -980,6 +1216,151 @@ const PDF_SPECS = [
   }
 ];
 
+const DOCX_SPECS = [
+  {
+    relPath: '/uploads/documents/2026/12/huong_dan_thuc_hanh_oop_java_cntt204.docx',
+    courseCode: 'CNTT204',
+    typeCode: 'BAI_TAP',
+    authorEmail: 'sv2.24cntt1@ued.udn.vn',
+    title: 'Hướng dẫn Thực hành Lập trình Hướng đối tượng Java (Class, Interface & Collections)',
+    description: 'Tài liệu Word (.docx) tổng hợp bài tập thực hành đóng gói, kế thừa, đa hình, phân biệt Abstract Class với Interface và Java Collections.',
+    status: 'APPROVED',
+    views: 138,
+    downloads: 67,
+    tags: ['java-oop', 'on-thi-cuoi-ky'],
+    docHeading: 'HƯỚNG DẪN THỰC HÀNH LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG JAVA',
+    docSubtitle: 'Bài tập Class, Kế thừa, Đa hình, Interface & Collections Framework',
+    sections: [
+      {
+        heading: '1. Mục tiêu buổi thực hành',
+        intro: 'Sinh viên nắm vững cách thiết kế lớp đối tượng theo 4 tính chất OOP, viết mã sạch và xử lý ngoại lệ an toàn.',
+        bullets: [
+          'Áp dụng đóng gói (Encapsulation) với thuộc tính private và getter/setter có kiểm tra dữ liệu đầu vào.',
+          'Triển khai kế thừa (Inheritance) và ghi đè phương thức @Override để đạt đa hình tại thời điểm chạy.',
+          'Tách biệt hành vi chuẩn thông qua Interface và sử dụng ArrayList / HashMap để quản lý danh sách sinh viên.'
+        ]
+      },
+      {
+        heading: '2. Yêu cầu bài tập trên lớp (90 phút)',
+        bullets: [
+          'Bài 1: Xây dựng lớp trừu tượng TaiLieu gồm mã tài liệu, tiêu đề, năm phát hành và phương thức trừu tượng tinhDiemUuTien().',
+          'Bài 2: Tạo hai lớp con GiaoTrinh và DeThi kế thừa TaiLieu, cài đặt thêm giao diện IXepLoai và ITimKiem.',
+          'Bài 3: Quản lý danh sách học liệu bằng HashMap<String, TaiLieu>, viết chức năng tìm theo mã và xử lý NullPointerException / InputMismatchException.'
+        ]
+      }
+    ],
+    tableTitle: '3. Bảng so sánh Abstract Class và Interface trong Java',
+    table: [
+      ['Tiêu chí', 'Abstract Class', 'Interface'],
+      ['Mức độ kế thừa', 'Đơn kế thừa (extends 1 lớp)', 'Đa kế thừa hành vi (implements nhiều interface)'],
+      ['Thuộc tính (Field)', 'Có thể khai báo thuộc tính instance thường', 'Mặc định là hằng số public static final'],
+      ['Hàm khởi tạo', 'Có Constructor (dùng cho lớp con gọi super)', 'Không có Constructor'],
+      ['Khi nào nên dùng', 'Các lớp cùng bản chất (Quan hệ IS-A)', 'Chia sẻ khả năng / vai trò chung (CAN-DO)']
+    ]
+  }
+];
+
+const DOC_SPECS = [
+  {
+    relPath: '/uploads/documents/2026/12/de_cuong_on_tap_mang_may_tinh_cntt210.doc',
+    courseCode: 'CNTT210',
+    typeCode: 'TAI_LIEU_ON',
+    authorEmail: 'sv7.23cntt1@ued.udn.vn',
+    title: 'Đề cương Ôn tập Mạng Máy tính (OSI 7 tầng, IPv4 Subnetting & TCP/UDP)',
+    description: 'Tài liệu Word (.doc) tóm tắt lý thuyết trọng tâm 7 tầng mô hình OSI, chia địa chỉ mạng con IPv4 Subnetting và bắt tay 3 bước TCP.',
+    status: 'APPROVED',
+    views: 152,
+    downloads: 79,
+    tags: ['mang-may-tinh', 'on-thi-cuoi-ky'],
+    docHeading: 'ĐỀ CƯƠNG ÔN TẬP MẠNG MÁY TÍNH & TRUYỀN THÔNG DỮ LIỆU',
+    docSubtitle: 'Mô hình OSI 7 tầng • IPv4 Subnetting • Giao thức TCP/UDP & DNS/HTTP',
+    sections: [
+      {
+        heading: '1. Tổng hợp kiến thức trọng tâm thi cuối kỳ',
+        intro: 'Đề thi học phần CNTT210 thường gồm 40% lý thuyết mô hình phân tầng và 60% bài tập chia mạng con + phân tích gói tin.',
+        bullets: [
+          'Mô hình OSI có 7 tầng; mô hình TCP/IP thực tế gồm 4 tầng (Application, Transport, Internet, Network Access).',
+          'Bắt tay 3 bước TCP (3-Way Handshake): SYN -> SYN-ACK -> ACK giúp thiết lập kết nối tin cậy trước khi truyền dữ liệu.',
+          'Công thức chia mạng con: mượn k bit -> tạo được 2^k mạng con; số host khả dụng mỗi mạng = 2^(32 - prefix) - 2.'
+        ]
+      },
+      {
+        heading: '2. Bài tập mẫu IPv4 Subnetting',
+        bullets: [
+          'Đề bài: Cho mạng 192.168.10.0/24, hãy chia thành 4 mạng con bằng nhau phục vụ 4 phòng máy.',
+          'Lời giải nhanh: Cần 4 = 2^2 mạng con -> mượn thêm 2 bit -> Subnet Mask mới /26 (255.255.255.192), bước nhảy = 64.',
+          'Mạng 1: 192.168.10.0/26 (Host đầu .1, Host cuối .62, Broadcast .63).'
+        ]
+      }
+    ],
+    tableTitle: '3. Bảng tổng hợp 7 tầng OSI và giao thức tiêu biểu',
+    table: [
+      ['Tầng OSI', 'Đơn vị dữ liệu (PDU)', 'Thiết bị / Giao thức tiêu biểu'],
+      ['Tầng 7–5 (Application)', 'Data / Message', 'HTTP, HTTPS, DNS, FTP, SMTP'],
+      ['Tầng 4 (Transport)', 'Segment / Datagram', 'TCP (tin cậy), UDP (tốc độ cao)'],
+      ['Tầng 3 (Network)', 'Packet', 'Router, IPv4, IPv6, ICMP'],
+      ['Tầng 2 (Data Link)', 'Frame', 'Switch, Bridge, Ethernet, địa chỉ MAC'],
+      ['Tầng 1 (Physical)', 'Bit', 'Cáp xoắn đôi RJ45, Cáp quang, Hub']
+    ]
+  }
+];
+
+const PPT_SPECS = [
+  {
+    relPath: '/uploads/documents/2026/12/slide_gioi_thieu_csdl_quan_he_cntt305.ppt',
+    courseCode: 'CNTT305',
+    typeCode: 'SLIDE',
+    authorEmail: 'sv9.22cntt1@ued.udn.vn',
+    title: 'Slide Bài giảng Tổng quan Cơ sở Dữ liệu Quan hệ & Đại số Quan hệ (Phiên bản .PPT)',
+    description: 'Bộ slide PowerPoint (.ppt) trình bày mô hình quan hệ Codd, khóa chính/khóa ngoại, các phép toán đại số quan hệ và chuẩn hóa 1NF-3NF.',
+    status: 'APPROVED',
+    views: 126,
+    downloads: 61,
+    tags: ['mysql', 'erd'],
+    coverTitle: 'CƠ SỞ DỮ LIỆU QUAN HỆ\nVÀ ĐẠI SỐ QUAN HỆ',
+    subtitle: 'Lược đồ quan hệ • Ràng buộc toàn vẹn • Phép chọn / chiếu / kết nối • Dạng chuẩn 1NF–3NF',
+    slides: [
+      {
+        heading: '1. Các khái niệm cốt lõi của Mô hình Quan hệ',
+        bullets: [
+          'Quan hệ (Relation / Table): Tập hợp các bộ (Tuple / Row) có cùng tập thuộc tính (Attribute / Column).',
+          'Siêu khóa (Super Key) và Khóa dự tuyển (Candidate Key): Tập thuộc tính xác định duy nhất một bộ.',
+          'Khóa chính (Primary Key): Khóa dự tuyển được chọn, không nhận giá trị NULL và không trùng lặp.',
+          'Khóa ngoại (Foreign Key): Đảm bảo toàn vẹn tham chiếu giữa hai bảng liên kết với nhau.'
+        ],
+        notes: 'Phân biệt rõ NULL không phải là số 0 hay chuỗi rỗng mà biểu thị giá trị chưa xác định.'
+      },
+      {
+        heading: '2. Các phép toán Đại số Quan hệ cơ bản',
+        bullets: [
+          'Phép chọn (Sigma): Lọc các dòng thỏa mãn điều kiện logic, tương ứng mệnh đề WHERE trong SQL.',
+          'Phép chiếu (Pi): Trích chọn các cột cần thiết và loại bỏ bộ trùng, tương ứng SELECT DISTINCT.',
+          'Phép kết tự nhiên (Natural Join): Ghép nối các dòng có cùng giá trị trên thuộc tính chung.',
+          'Phép chia (Division): Giải các bài toán truy vấn toàn bộ (ví dụ SV đã học tất cả các môn bắt buộc).'
+        ],
+        table: [
+          ['Ký hiệu', 'Tên phép toán', 'SQL tương đương'],
+          ['Sigma', 'Chọn (Selection)', 'WHERE ...'],
+          ['Pi', 'Chiếu (Projection)', 'SELECT DISTINCT ...'],
+          ['Join', 'Kết nối (Join)', 'INNER JOIN ... ON'],
+          ['Union', 'Hội (Union)', 'SELECT ... UNION ...']
+        ],
+        notes: 'Lưu ý quy tắc kết hợp khả hợp (Union Compatibility) khi thực hiện hội, giao, hiệu.'
+      },
+      {
+        heading: '3. Chuẩn hóa Lược đồ Quan hệ (1NF -> 3NF)',
+        bullets: [
+          '1NF: Mọi thuộc tính đều mang giá trị nguyên tố (không chứa danh sách lặp hay nhóm lặp).',
+          '2NF: Đạt 1NF và mọi thuộc tính không khóa phụ thuộc đầy đủ vào toàn bộ khóa chính.',
+          '3NF: Đạt 2NF và không tồn tại phụ thuộc bắc cầu từ khóa chính qua thuộc tính không khóa.',
+          'Mục tiêu chuẩn hóa: Loại bỏ dư thừa dữ liệu và các dị thường thêm, sửa, xóa (Anomalies).'
+        ],
+        notes: 'Ví dụ dị thường xóa: Xóa thông tin sinh viên cuối cùng của một lớp làm mất luôn tên lớp đó.'
+      }
+    ]
+  }
+];
+
 async function ensureStudentAccounts() {
   const pwHash = hashPassword('123456');
   const idByEmail = {};
@@ -1181,6 +1562,36 @@ async function seedInteractions(docIdsByPath, idByEmail) {
         { email: 'sv7.23cntt1@ued.udn.vn', stars: 5, note: 'Có đáp án SQL mẫu chi tiết từng câu.' },
         { email: 'sv1.24cntt1@ued.udn.vn', stars: 5, note: 'Đề thi mẫu cực kỳ hữu ích!' }
       ]
+    },
+    {
+      relPath: '/uploads/documents/2026/12/huong_dan_thuc_hanh_oop_java_cntt204.docx',
+      comments: [
+        { email: 'sv3.24cntt1@ued.udn.vn', text: 'File DOCX xem trực tiếp giữ nguyên bảng so sánh Abstract Class và Interface rất rõ nét.' }
+      ],
+      ratings: [
+        { email: 'sv3.24cntt1@ued.udn.vn', stars: 5, note: 'Định dạng Word chuẩn, bài tập bám sát thực hành.' },
+        { email: 'sv13.24cntt1@ued.udn.vn', stars: 5, note: 'Đọc thẳng trên web không cần tải về cực tiện.' }
+      ]
+    },
+    {
+      relPath: '/uploads/documents/2026/12/de_cuong_on_tap_mang_may_tinh_cntt210.doc',
+      comments: [
+        { email: 'sv8.23cntt2@ued.udn.vn', text: 'Tài liệu .doc cũ vẫn mở đọc được ngay trên trình duyệt, phần bài tập Subnetting rất dễ hiểu.' }
+      ],
+      ratings: [
+        { email: 'sv8.23cntt2@ued.udn.vn', stars: 5, note: 'Bảng 7 tầng OSI và ví dụ chia Subnet rất cô đọng.' },
+        { email: 'sv1.24cntt1@ued.udn.vn', stars: 4, note: 'Ôn thi cuối kỳ nhanh gọn.' }
+      ]
+    },
+    {
+      relPath: '/uploads/documents/2026/12/slide_gioi_thieu_csdl_quan_he_cntt305.ppt',
+      comments: [
+        { email: 'sv6.23cntt1@ued.udn.vn', text: 'Bộ slide .ppt xem được từng slide lẫn chế độ tóm tắt rất mượt!' }
+      ],
+      ratings: [
+        { email: 'sv6.23cntt1@ued.udn.vn', stars: 5, note: 'Slide chuẩn hóa 1NF-3NF trình bày mạch lạc.' },
+        { email: 'sv10.22cntt1@ued.udn.vn', stars: 5, note: 'Đọc tốt cả file .ppt đời cũ.' }
+      ]
     }
   ];
 
@@ -1227,7 +1638,9 @@ async function seedInteractions(docIdsByPath, idByEmail) {
     { email: 'sv1.24cntt1@ued.udn.vn', relPath: '/uploads/documents/2026/12/slide_ctdl_gt_cntt201.pptx', note: 'Ôn kỹ bảng Big-O và xoay cây AVL trước buổi thực hành' },
     { email: 'sv1.24cntt1@ued.udn.vn', relPath: '/uploads/documents/2026/12/de_thi_hqt_csdl_cntt305.pdf', note: 'Luyện lại câu Trigger kiểm tra tín chỉ và Stored Procedure' },
     { email: 'sv13.24cntt1@ued.udn.vn', relPath: '/uploads/documents/2026/12/slide_web_mvc_nodejs_cntt315.pptx', note: 'Tham khảo phần kiến trúc MVC để chuẩn bị báo cáo đồ án' },
-    { email: 'sv2.24cntt1@ued.udn.vn', relPath: '/uploads/documents/2026/12/slide_java_oop_cntt204.pptx', note: 'Xem lại phần Interface và HashMap' }
+    { email: 'sv2.24cntt1@ued.udn.vn', relPath: '/uploads/documents/2026/12/slide_java_oop_cntt204.pptx', note: 'Xem lại phần Interface và HashMap' },
+    { email: 'sv3.24cntt1@ued.udn.vn', relPath: '/uploads/documents/2026/12/huong_dan_thuc_hanh_oop_java_cntt204.docx', note: 'Ôn lại bảng so sánh Abstract Class và Interface trước giờ Lab' },
+    { email: 'sv8.23cntt2@ued.udn.vn', relPath: '/uploads/documents/2026/12/de_cuong_on_tap_mang_may_tinh_cntt210.doc', note: 'Luyện chia Subnet /26 và ghi nhớ đơn vị dữ liệu từng tầng OSI' }
   ];
 
   for (const bm of bookmarks) {
@@ -1296,9 +1709,78 @@ async function main() {
     console.log(`[PDF]  ${spec.relPath} (${size} bytes) -> doc #${res.id}`);
   }
 
+  for (const spec of DOCX_SPECS) {
+    const size = await buildDocxFile(spec.relPath, spec);
+    const res = await insertDocumentIfMissing({
+      courseId: courseIdByCode[spec.courseCode],
+      typeId: typeIdByCode[spec.typeCode],
+      authorId: idByEmail[spec.authorEmail],
+      modId,
+      title: spec.title,
+      description: spec.description,
+      relPath: spec.relPath,
+      ext: 'DOCX',
+      size,
+      status: spec.status,
+      views: spec.views,
+      downloads: spec.downloads,
+      tags: spec.tags,
+      tagIdBySlug
+    });
+    docIdsByPath[spec.relPath] = res.id;
+    if (res.inserted) addedDocs++;
+    console.log(`[DOCX] ${spec.relPath} (${size} bytes) -> doc #${res.id}`);
+  }
+
+  for (const spec of DOC_SPECS) {
+    const size = await buildDocFile(spec.relPath, spec);
+    const res = await insertDocumentIfMissing({
+      courseId: courseIdByCode[spec.courseCode],
+      typeId: typeIdByCode[spec.typeCode],
+      authorId: idByEmail[spec.authorEmail],
+      modId,
+      title: spec.title,
+      description: spec.description,
+      relPath: spec.relPath,
+      ext: 'DOC',
+      size,
+      status: spec.status,
+      views: spec.views,
+      downloads: spec.downloads,
+      tags: spec.tags,
+      tagIdBySlug
+    });
+    docIdsByPath[spec.relPath] = res.id;
+    if (res.inserted) addedDocs++;
+    console.log(`[DOC]  ${spec.relPath} (${size} bytes) -> doc #${res.id}`);
+  }
+
+  for (const spec of PPT_SPECS) {
+    const size = await buildPptFile(spec.relPath, spec);
+    const res = await insertDocumentIfMissing({
+      courseId: courseIdByCode[spec.courseCode],
+      typeId: typeIdByCode[spec.typeCode],
+      authorId: idByEmail[spec.authorEmail],
+      modId,
+      title: spec.title,
+      description: spec.description,
+      relPath: spec.relPath,
+      ext: 'PPT',
+      size,
+      status: spec.status,
+      views: spec.views,
+      downloads: spec.downloads,
+      tags: spec.tags,
+      tagIdBySlug
+    });
+    docIdsByPath[spec.relPath] = res.id;
+    if (res.inserted) addedDocs++;
+    console.log(`[PPT]  ${spec.relPath} (${size} bytes) -> doc #${res.id}`);
+  }
+
   await seedInteractions(docIdsByPath, idByEmail);
 
-  console.log(`\n[DONE] Da them moi: ${addedUsers} tai khoan SV, ${addedCourses} hoc phan, ${addedDocs} tai lieu (bao gom 5 bo slide PPTX & 8 tai lieu PDF).`);
+  console.log(`\n[DONE] Da them moi: ${addedUsers} tai khoan SV, ${addedCourses} hoc phan, ${addedDocs} tai lieu (bao gom 5 PPTX, 8 PDF, 1 DOCX, 1 DOC, 1 PPT).`);
   process.exit(0);
 }
 

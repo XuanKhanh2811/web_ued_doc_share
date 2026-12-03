@@ -20,6 +20,8 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use('/vendor/pptx-preview', express.static(path.join(__dirname, 'node_modules', 'pptx-preview', 'dist')));
+app.use('/vendor/jszip', express.static(path.join(__dirname, 'node_modules', 'jszip', 'dist')));
+app.use('/vendor/docx-preview', express.static(path.join(__dirname, 'node_modules', 'docx-preview', 'dist')));
 app.use('/uploads', (req, res) => {
   res.status(403).send('Vui lòng xem hoặc tải tài liệu thông qua trang chi tiết của hệ thống.');
 });

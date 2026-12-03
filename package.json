@@ -8,15 +8,20 @@
     "seed": "node seed-data.js"
   },
   "dependencies": {
+    "cfb": "^1.2.2",
+    "docx": "^9.16.2",
+    "docx-preview": "^0.4.1",
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.21.1",
     "express-session": "^1.18.1",
     "jszip": "^3.10.2",
+    "mammoth": "^1.13.0",
     "multer": "^1.4.5-lts.1",
     "mysql2": "^3.11.3",
     "pdfkit": "^0.21.0",
     "pptx-preview": "^1.0.7",
-    "pptxgenjs": "^4.0.1"
+    "pptxgenjs": "^4.0.1",
+    "word-extractor": "^1.0.4"
   }
 }

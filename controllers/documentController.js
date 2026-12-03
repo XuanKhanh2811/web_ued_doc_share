@@ -3,6 +3,12 @@ const fs = require('fs');
 const courseModel = require('../models/courseModel');
 const documentModel = require('../models/documentModel');
 const { extractPptxOutline, sanitizePptxBuffer } = require('../utils/pptxExtractor');
+const {
+  convertLegacyOfficeToPdf,
+  extractDocxHtml,
+  extractDocContent,
+  extractPptOutline
+} = require('../utils/officeExtractor');
 
 const UPLOADS_ROOT = path.resolve(__dirname, '..', 'public', 'uploads');
 
@@ -257,6 +263,106 @@ exports.pptxOutline = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ ok: false, message: 'Không thể trích xuất nội dung slide từ tệp PPTX.' });
+  }
+};
+
+exports.pptOutline = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const doc = await documentModel.getDocumentById(id);
+    if (!doc) {
+      return res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
+    }
+    if (!documentModel.canViewDocument(doc, req.session.user)) {
+      return res.status(403).json({ ok: false, message: 'Bạn không có quyền truy cập tài liệu này.' });
+    }
+    if ((doc.dinh_dang_tep || '').toUpperCase() !== 'PPT') {
+      return res.status(400).json({ ok: false, message: 'Tài liệu không phải định dạng PPT.' });
+    }
+
+    const filePath = resolveDocumentFilePath(doc);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ ok: false, message: 'Tệp PPT không tồn tại trên máy chủ.' });
+    }
+
+    const outline = await extractPptOutline(filePath);
+    res.json({ ok: true, ...outline });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ ok: false, message: 'Không thể trích xuất nội dung slide từ tệp PPT.' });
+  }
+};
+
+exports.wordContent = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const doc = await documentModel.getDocumentById(id);
+    if (!doc) {
+      return res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
+    }
+    if (!documentModel.canViewDocument(doc, req.session.user)) {
+      return res.status(403).json({ ok: false, message: 'Bạn không có quyền truy cập tài liệu này.' });
+    }
+
+    const ext = (doc.dinh_dang_tep || '').toUpperCase();
+    if (ext !== 'DOC' && ext !== 'DOCX') {
+      return res.status(400).json({ ok: false, message: 'Tài liệu không phải định dạng Word (DOC/DOCX).' });
+    }
+
+    const filePath = resolveDocumentFilePath(doc);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ ok: false, message: 'Tệp Word không tồn tại trên máy chủ.' });
+    }
+
+    if (ext === 'DOCX') {
+      const data = await extractDocxHtml(filePath);
+      return res.json({ ok: true, format: 'DOCX', html: data.html });
+    }
+
+    const data = await extractDocContent(filePath);
+    return res.json({ ok: true, format: 'DOC', ...data });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ ok: false, message: 'Không thể trích xuất nội dung tệp Word: ' + err.message });
+  }
+};
+
+exports.officePdf = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const doc = await documentModel.getDocumentById(id);
+    if (!doc) {
+      return res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
+    }
+    if (!documentModel.canViewDocument(doc, req.session.user)) {
+      return res.status(403).json({ ok: false, message: 'Bạn không có quyền truy cập tài liệu này.' });
+    }
+
+    const ext = (doc.dinh_dang_tep || '').toUpperCase();
+    if (ext !== 'DOC' && ext !== 'PPT') {
+      return res.status(400).json({ ok: false, message: 'Chỉ hỗ trợ chuyển đổi xem trước PDF cho DOC/PPT.' });
+    }
+
+    const filePath = resolveDocumentFilePath(doc);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ ok: false, message: 'Tệp vật lý không tồn tại trên máy chủ.' });
+    }
+
+    const pdfPath = await convertLegacyOfficeToPdf(filePath, ext, doc.id_tai_lieu);
+    if (!pdfPath) {
+      return res.status(404).json({
+        ok: false,
+        message: 'Máy chủ chưa cài Microsoft Office / LibreOffice để chuyển PDF trực quan; hệ thống dùng trình đọc văn bản thay thế.'
+      });
+    }
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.sendFile(pdfPath);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ ok: false, message: 'Lỗi chuyển đổi bản xem trước PDF.' });
   }
 };
 

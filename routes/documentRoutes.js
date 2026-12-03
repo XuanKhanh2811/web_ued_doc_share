@@ -10,6 +10,9 @@ router.post('/documents/upload', requireAuth, upload.single('tai_lieu_file'), do
 router.get('/documents/:id', documentController.detail);
 router.get('/documents/:id/file', documentController.previewFile);
 router.get('/documents/:id/pptx-outline', documentController.pptxOutline);
+router.get('/documents/:id/ppt-outline', documentController.pptOutline);
+router.get('/documents/:id/word-content', documentController.wordContent);
+router.get('/documents/:id/office-pdf', documentController.officePdf);
 router.get('/documents/:id/download', documentController.download);
 router.post('/documents/:id/comments', requireAuth, documentController.postComment);
 router.post('/documents/:id/rate', requireAuth, documentController.postRating);
