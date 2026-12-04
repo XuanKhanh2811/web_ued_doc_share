@@ -42,6 +42,8 @@ app.use(
 
 app.use(attachUserToViews);
 
+app.get('/favicon.ico', (req, res) => res.status(204).end());
+
 // Định tuyến MVC
 app.use('/', authRoutes);
 app.use('/', documentRoutes);

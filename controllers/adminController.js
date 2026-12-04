@@ -3,6 +3,7 @@ const path = require('path');
 const courseModel = require('../models/courseModel');
 const documentModel = require('../models/documentModel');
 const userModel = require('../models/userModel');
+const { parsePositiveInt } = require('../utils/validators');
 
 exports.dashboard = async (req, res) => {
   try {
@@ -32,9 +33,13 @@ exports.dashboard = async (req, res) => {
 };
 
 exports.moderate = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const { hanh_dong, ghi_chu_ly_do } = req.body;
   try {
+    if (!id) {
+      req.session.flashError = 'ID tài liệu không hợp lệ.';
+      return res.redirect('/admin');
+    }
     if (!['APPROVED', 'REJECTED', 'HIDDEN'].includes(hanh_dong)) {
       req.session.flashError = 'Hành động kiểm duyệt không hợp lệ.';
       return res.redirect('/admin');
@@ -62,8 +67,12 @@ exports.moderate = async (req, res) => {
 };
 
 exports.deleteDocument = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   try {
+    if (!id) {
+      req.session.flashError = 'ID tài liệu không hợp lệ.';
+      return res.redirect('/admin');
+    }
     const doc = await documentModel.getDocumentById(id);
     if (doc) {
       await documentModel.deleteDocumentById(id);
@@ -102,9 +111,13 @@ exports.createCourse = async (req, res) => {
 };
 
 exports.toggleUserStatus = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const { trang_thai } = req.body;
   try {
+    if (!id) {
+      req.session.flashError = 'ID tài khoản không hợp lệ.';
+      return res.redirect('/admin#users');
+    }
     if (req.session.user.ma_vai_tro !== 'ADMIN') {
       req.session.flashError = 'Chỉ Quản trị viên (ADMIN) mới có quyền khóa/mở khóa tài khoản.';
       return res.redirect('/admin#users');

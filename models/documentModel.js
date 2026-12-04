@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const { parsePositiveInt } = require('../utils/validators');
 
 function canViewDocument(doc, currentUser) {
   if (!doc) return false;
@@ -27,14 +28,16 @@ function buildSearchWhere({ q, id_hoc_phan, id_loai, dinh_dang, currentUser }) {
     params.push(keyword, keyword, keyword, keyword);
   }
 
-  if (id_hoc_phan) {
+  const courseId = parsePositiveInt(id_hoc_phan);
+  if (courseId) {
     conditions.push(`tl.id_hoc_phan = ?`);
-    params.push(Number(id_hoc_phan));
+    params.push(courseId);
   }
 
-  if (id_loai) {
+  const typeId = parsePositiveInt(id_loai);
+  if (typeId) {
     conditions.push(`tl.id_loai = ?`);
-    params.push(Number(id_loai));
+    params.push(typeId);
   }
 
   if (dinh_dang && dinh_dang.trim() !== '') {
@@ -68,7 +71,7 @@ async function searchDocuments({ q, id_hoc_phan, id_loai, dinh_dang, sort = 'new
   const { whereClause, params } = buildSearchWhere({ q, id_hoc_phan, id_loai, dinh_dang, currentUser });
   const orderBy = SORT_MAP[sort] || SORT_MAP.newest;
   const safeLimit = Math.max(1, Math.min(Number(limit) || 12, 48));
-  const safePage = Math.max(1, Number(page) || 1);
+  const safePage = parsePositiveInt(page) || 1;
   const offset = (safePage - 1) * safeLimit;
 
   const [[countRow]] = await db.query(
@@ -108,6 +111,9 @@ async function searchDocuments({ q, id_hoc_phan, id_loai, dinh_dang, sort = 'new
 }
 
 async function getDocumentById(id) {
+  const docId = parsePositiveInt(id);
+  if (!docId) return null;
+
   const [rows] = await db.query(
     `SELECT tl.*,
             hp.ma_hoc_phan, hp.ten_hoc_phan, hp.so_tin_chi,
@@ -126,7 +132,7 @@ async function getDocumentById(id) {
      LEFT JOIN TB_HO_SO_SINH_VIEN hs_duyet ON tk_duyet.id_tai_khoan = hs_duyet.id_tai_khoan
      WHERE tl.id_tai_lieu = ?
      LIMIT 1`,
-    [id]
+    [docId]
   );
   return rows[0] || null;
 }

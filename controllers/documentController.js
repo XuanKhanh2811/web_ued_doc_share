@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const courseModel = require('../models/courseModel');
 const documentModel = require('../models/documentModel');
+const { parsePositiveInt } = require('../utils/validators');
 const { extractPptxOutline, sanitizePptxBuffer } = require('../utils/pptxExtractor');
 const {
   convertLegacyOfficeToPdf,
@@ -37,6 +38,40 @@ function cleanupUploadedFile(file) {
   if (file && file.path) {
     fs.promises.unlink(file.path).catch(() => {});
   }
+}
+
+async function loadAccessibleDocument(req, res, { json = true } = {}) {
+  const id = parsePositiveInt(req.params.id);
+  if (!id) {
+    if (json) {
+      res.status(400).json({ ok: false, message: 'ID tài liệu không hợp lệ.' });
+    } else {
+      res.status(404).send('ID tài liệu không hợp lệ.');
+    }
+    return null;
+  }
+
+  const doc = await documentModel.getDocumentById(id);
+  if (!doc) {
+    if (json) {
+      res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
+    } else {
+      res.status(404).send('Không tìm thấy tài liệu.');
+    }
+    return null;
+  }
+
+  if (!documentModel.canViewDocument(doc, req.session.user)) {
+    const msg = json ? 'Bạn không có quyền truy cập tài liệu này.' : 'Bạn không có quyền xem tài liệu này.';
+    if (json) {
+      res.status(403).json({ ok: false, message: msg });
+    } else {
+      res.status(403).send(msg);
+    }
+    return null;
+  }
+
+  return doc;
 }
 
 exports.index = async (req, res) => {
@@ -150,7 +185,15 @@ exports.uploadDocument = async (req, res) => {
 
 exports.detail = async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
+      if (/\.[a-z0-9]{1,8}$/i.test(req.params.id || '') || !req.accepts('html')) {
+        return res.status(404).end();
+      }
+      req.session.flashError = 'Đường dẫn tài liệu không hợp lệ.';
+      return res.redirect('/');
+    }
+
     const doc = await documentModel.getDocumentById(id);
     if (!doc) {
       req.session.flashError = 'Không tìm thấy tài liệu yêu cầu.';
@@ -206,14 +249,8 @@ exports.detail = async (req, res) => {
 
 exports.previewFile = async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    const doc = await documentModel.getDocumentById(id);
-    if (!doc) {
-      return res.status(404).send('Không tìm thấy tài liệu.');
-    }
-    if (!documentModel.canViewDocument(doc, req.session.user)) {
-      return res.status(403).send('Bạn không có quyền xem tài liệu này.');
-    }
+    const doc = await loadAccessibleDocument(req, res, { json: false });
+    if (!doc) return;
 
     const filePath = resolveDocumentFilePath(doc);
     if (!filePath || !fs.existsSync(filePath)) {
@@ -241,14 +278,8 @@ exports.previewFile = async (req, res) => {
 
 exports.pptxOutline = async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    const doc = await documentModel.getDocumentById(id);
-    if (!doc) {
-      return res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
-    }
-    if (!documentModel.canViewDocument(doc, req.session.user)) {
-      return res.status(403).json({ ok: false, message: 'Bạn không có quyền truy cập tài liệu này.' });
-    }
+    const doc = await loadAccessibleDocument(req, res, { json: true });
+    if (!doc) return;
     if ((doc.dinh_dang_tep || '').toUpperCase() !== 'PPTX') {
       return res.status(400).json({ ok: false, message: 'Tài liệu không phải định dạng PPTX.' });
     }
@@ -268,14 +299,8 @@ exports.pptxOutline = async (req, res) => {
 
 exports.pptOutline = async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    const doc = await documentModel.getDocumentById(id);
-    if (!doc) {
-      return res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
-    }
-    if (!documentModel.canViewDocument(doc, req.session.user)) {
-      return res.status(403).json({ ok: false, message: 'Bạn không có quyền truy cập tài liệu này.' });
-    }
+    const doc = await loadAccessibleDocument(req, res, { json: true });
+    if (!doc) return;
     if ((doc.dinh_dang_tep || '').toUpperCase() !== 'PPT') {
       return res.status(400).json({ ok: false, message: 'Tài liệu không phải định dạng PPT.' });
     }
@@ -295,14 +320,8 @@ exports.pptOutline = async (req, res) => {
 
 exports.wordContent = async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    const doc = await documentModel.getDocumentById(id);
-    if (!doc) {
-      return res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
-    }
-    if (!documentModel.canViewDocument(doc, req.session.user)) {
-      return res.status(403).json({ ok: false, message: 'Bạn không có quyền truy cập tài liệu này.' });
-    }
+    const doc = await loadAccessibleDocument(req, res, { json: true });
+    if (!doc) return;
 
     const ext = (doc.dinh_dang_tep || '').toUpperCase();
     if (ext !== 'DOC' && ext !== 'DOCX') {
@@ -329,14 +348,8 @@ exports.wordContent = async (req, res) => {
 
 exports.officePdf = async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    const doc = await documentModel.getDocumentById(id);
-    if (!doc) {
-      return res.status(404).json({ ok: false, message: 'Không tìm thấy tài liệu.' });
-    }
-    if (!documentModel.canViewDocument(doc, req.session.user)) {
-      return res.status(403).json({ ok: false, message: 'Bạn không có quyền truy cập tài liệu này.' });
-    }
+    const doc = await loadAccessibleDocument(req, res, { json: true });
+    if (!doc) return;
 
     const ext = (doc.dinh_dang_tep || '').toUpperCase();
     if (ext !== 'DOC' && ext !== 'PPT') {
@@ -368,7 +381,11 @@ exports.officePdf = async (req, res) => {
 
 exports.download = async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
+      req.session.flashError = 'ID tài liệu không hợp lệ.';
+      return res.redirect('/');
+    }
     const doc = await documentModel.getDocumentById(id);
     if (!doc) {
       req.session.flashError = 'Tài liệu không tồn tại.';
@@ -398,9 +415,13 @@ exports.download = async (req, res) => {
 };
 
 exports.postComment = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const { noi_dung } = req.body;
   try {
+    if (!id) {
+      req.session.flashError = 'ID tài liệu không hợp lệ.';
+      return res.redirect('/');
+    }
     const doc = await documentModel.getDocumentById(id);
     if (!doc || !documentModel.canViewDocument(doc, req.session.user)) {
       req.session.flashError = 'Không thể bình luận trên tài liệu này.';
@@ -420,14 +441,18 @@ exports.postComment = async (req, res) => {
   } catch (err) {
     console.error(err);
     req.session.flashError = 'Không thể gửi bình luận.';
-    res.redirect(`/documents/${id}`);
+    res.redirect(id ? `/documents/${id}` : '/');
   }
 };
 
 exports.postRating = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const { so_sao, nhan_xet } = req.body;
   try {
+    if (!id) {
+      req.session.flashError = 'ID tài liệu không hợp lệ.';
+      return res.redirect('/');
+    }
     const doc = await documentModel.getDocumentById(id);
     if (!doc || !documentModel.canViewDocument(doc, req.session.user)) {
       req.session.flashError = 'Không thể đánh giá tài liệu này.';
@@ -445,14 +470,18 @@ exports.postRating = async (req, res) => {
   } catch (err) {
     console.error(err);
     req.session.flashError = 'Không thể lưu đánh giá.';
-    res.redirect(`/documents/${id}`);
+    res.redirect(id ? `/documents/${id}` : '/');
   }
 };
 
 exports.toggleBookmark = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const { ghi_chu_on_tap } = req.body;
   try {
+    if (!id) {
+      req.session.flashError = 'ID tài liệu không hợp lệ.';
+      return res.redirect('/');
+    }
     const doc = await documentModel.getDocumentById(id);
     if (!doc || !documentModel.canViewDocument(doc, req.session.user)) {
       req.session.flashError = 'Không thể lưu tài liệu này.';
@@ -470,14 +499,18 @@ exports.toggleBookmark = async (req, res) => {
   } catch (err) {
     console.error(err);
     req.session.flashError = 'Lỗi cập nhật tủ sách cá nhân.';
-    res.redirect(`/documents/${id}`);
+    res.redirect(id ? `/documents/${id}` : '/');
   }
 };
 
 exports.updateBookmarkNote = async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const { ghi_chu_on_tap } = req.body;
   try {
+    if (!id) {
+      req.session.flashError = 'ID tài liệu không hợp lệ.';
+      return res.redirect('/bookshelf');
+    }
     await documentModel.updateBookmarkNote(req.session.user.id_tai_khoan, id, ghi_chu_on_tap);
     req.session.flashSuccess = 'Đã cập nhật ghi chú ôn tập.';
     res.redirect('/bookshelf');
