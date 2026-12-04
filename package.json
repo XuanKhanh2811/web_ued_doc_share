@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "He thong quan ly tai lieu hoc tap theo hoc phan cho sinh vien CNTT UED",
   "main": "app.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node app.js",
     "seed": "node seed-data.js"

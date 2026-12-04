@@ -5,7 +5,11 @@ const mammoth = require('mammoth');
 const WordExtractor = require('word-extractor');
 const CFB = require('cfb');
 
-const CACHE_DIR = path.resolve(__dirname, '..', 'public', 'cache_previews');
+const CACHE_DIR = process.env.PREVIEW_CACHE_DIR
+  ? path.resolve(process.env.PREVIEW_CACHE_DIR)
+  : process.env.UPLOAD_STORAGE_DIR
+    ? path.resolve(process.env.UPLOAD_STORAGE_DIR, '..', 'cache_previews')
+    : path.resolve(__dirname, '..', 'public', 'cache_previews');
 const COM_SCRIPT = path.resolve(__dirname, 'convertOfficeCom.ps1');
 const pendingConversions = new Map();
 

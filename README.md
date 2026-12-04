@@ -201,6 +201,13 @@ npm start
 ```
 Khi Terminal hiển thị thông báo kết nối MySQL thành công, mở trình duyệt và truy cập địa chỉ: **`http://localhost:3000`**
 
+### Triển khai lên Railway (Cloud 24/7)
+Ứng dụng đã cấu hình sẵn để deploy trực tiếp từ GitHub lên **Railway** (`railway.json`, `utils/initDb.js`, `utils/storagePaths.js`):
+1. Tạo Project trên Railway → chọn **Deploy from GitHub repo** (`web_ued_doc_share`).
+2. Bấm **+ Create** → **Database → MySQL**, sau đó vào phần **Variables** của Web Service kết nối sang các biến MySQL (`MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` hoặc `MYSQL_URL`). Khi khởi chạy lần đầu trên CSDL trống, hệ thống **tự động tạo 20 bảng** và nạp sẵn tài liệu/tài khoản mẫu.
+3. Gắn thêm **Railway Volume** mount vào `/data` và đặt biến môi trường `UPLOAD_STORAGE_DIR=/data/uploads` để tệp sinh viên upload không bị mất khi redeploy.
+4. Đặt thêm `SESSION_SECRET`, `ADMIN_PASSWORD` và `MOD_PASSWORD` trong **Variables** để bảo mật tài khoản quản trị khi public web.
+
 ---
 
 ## 🔑 8. Tài khoản kiểm thử có sẵn

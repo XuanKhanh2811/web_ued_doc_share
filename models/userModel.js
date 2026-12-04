@@ -153,6 +153,7 @@ async function logLoginAttempt({ id_tai_khoan, email, status, ip, userAgent }) {
 }
 
 module.exports = {
+  SEED_BCRYPT_HASH,
   hashPassword,
   findByEmail,
   verifyPassword,

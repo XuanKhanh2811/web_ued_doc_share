@@ -4,6 +4,7 @@ const session = require('express-session');
 require('dotenv').config();
 
 const db = require('./config/db');
+const { initDbIfNeeded } = require('./utils/initDb');
 const { attachUserToViews } = require('./middlewares/authMiddleware');
 const authRoutes = require('./routes/authRoutes');
 const documentRoutes = require('./routes/documentRoutes');
@@ -11,6 +12,7 @@ const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+app.set('trust proxy', 1);
 
 // Cấu hình View Engine EJS
 app.set('view engine', 'ejs');
@@ -62,10 +64,12 @@ app.use((err, req, res, next) => {
   res.redirect(req.get('Referrer') || '/');
 });
 
-// Kiểm tra kết nối MySQL và khởi chạy server
+// Kiểm tra kết nối MySQL, tự khởi tạo lược đồ nếu CSDL trống và khởi chạy server
 db.query('SELECT 1')
-  .then(() => {
-    console.log(`[DB] Kết nối thành công tới MySQL database "${process.env.DB_NAME || 'ued_docshare'}"`);
+  .then(async () => {
+    const dbName = db.resolveDbConfig().database;
+    console.log(`[DB] Kết nối thành công tới MySQL database "${dbName}"`);
+    await initDbIfNeeded();
     app.listen(PORT, () => {
       console.log(`[SERVER] UED DocShare đang chạy tại: http://localhost:${PORT}`);
     });

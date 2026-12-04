@@ -3,6 +3,7 @@ const fs = require('fs');
 const courseModel = require('../models/courseModel');
 const documentModel = require('../models/documentModel');
 const { parsePositiveInt } = require('../utils/validators');
+const { resolveDocumentFilePath } = require('../utils/storagePaths');
 const { extractPptxOutline, sanitizePptxBuffer } = require('../utils/pptxExtractor');
 const {
   convertLegacyOfficeToPdf,
@@ -10,8 +11,6 @@ const {
   extractDocContent,
   extractPptOutline
 } = require('../utils/officeExtractor');
-
-const UPLOADS_ROOT = path.resolve(__dirname, '..', 'public', 'uploads');
 
 const PREVIEW_MIME_TYPES = {
   PDF: 'application/pdf',
@@ -23,16 +22,6 @@ const PREVIEW_MIME_TYPES = {
   XLS: 'application/vnd.ms-excel',
   TXT: 'text/plain; charset=utf-8'
 };
-
-function resolveDocumentFilePath(doc) {
-  if (!doc || !doc.duong_dan_tep) return null;
-  const rel = doc.duong_dan_tep.replace(/^\/+/, '');
-  const resolved = path.resolve(__dirname, '..', 'public', rel);
-  if (!resolved.startsWith(UPLOADS_ROOT + path.sep) && resolved !== UPLOADS_ROOT) {
-    return null;
-  }
-  return resolved;
-}
 
 function cleanupUploadedFile(file) {
   if (file && file.path) {

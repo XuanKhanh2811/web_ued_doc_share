@@ -69,6 +69,9 @@ function drawPdfSections(doc, sections, startY) {
 
 function buildPdfFile(relPath, layout, pagesFn) {
   const outputPath = path.join(__dirname, 'public', relPath.replace(/^\//, ''));
+  if (!process.argv.includes('--regen') && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 2048) {
+    return Promise.resolve(fs.statSync(outputPath).size);
+  }
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     const doc = new PDFDocument({ size: 'A4', layout, margin: 40 });
@@ -84,6 +87,9 @@ function buildPdfFile(relPath, layout, pagesFn) {
 
 async function buildPptxDeck(relPath, spec) {
   const outputPath = path.join(__dirname, 'public', relPath.replace(/^\//, ''));
+  if (!process.argv.includes('--regen') && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 2048) {
+    return fs.statSync(outputPath).size;
+  }
   return buildPptxDeckToPath(outputPath, spec);
 }
 
@@ -424,6 +430,9 @@ async function buildWordDocxBuffer(spec) {
 
 async function buildDocxFile(relPath, spec) {
   const outputPath = path.join(__dirname, 'public', relPath.replace(/^\//, ''));
+  if (!process.argv.includes('--regen') && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 2048) {
+    return fs.statSync(outputPath).size;
+  }
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   const buf = await buildWordDocxBuffer(spec);
   await fs.promises.writeFile(outputPath, buf);
@@ -1655,7 +1664,7 @@ async function seedInteractions(docIdsByPath, idByEmail) {
   }
 }
 
-async function main() {
+async function seedAllData({ exitWhenDone = false } = {}) {
   const { idByEmail, addedUsers } = await ensureStudentAccounts();
   const { courseIdByCode, typeIdByCode, tagIdBySlug, addedCourses } = await ensureCoursesAndMeta();
   const modId = idByEmail['mod.cntt@ued.udn.vn'] || idByEmail['admin.cntt@ued.udn.vn'] || 1;
@@ -1781,10 +1790,17 @@ async function main() {
   await seedInteractions(docIdsByPath, idByEmail);
 
   console.log(`\n[DONE] Da them moi: ${addedUsers} tai khoan SV, ${addedCourses} hoc phan, ${addedDocs} tai lieu (bao gom 5 PPTX, 8 PDF, 1 DOCX, 1 DOC, 1 PPT).`);
-  process.exit(0);
+  if (exitWhenDone) {
+    process.exit(0);
+  }
+  return { addedUsers, addedCourses, addedDocs };
 }
 
-main().catch((err) => {
-  console.error('[SEED ERROR]', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  seedAllData({ exitWhenDone: true }).catch((err) => {
+    console.error('[SEED ERROR]', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { seedAllData };

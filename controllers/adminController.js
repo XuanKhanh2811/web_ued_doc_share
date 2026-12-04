@@ -1,9 +1,9 @@
 const fs = require('fs');
-const path = require('path');
 const courseModel = require('../models/courseModel');
 const documentModel = require('../models/documentModel');
 const userModel = require('../models/userModel');
 const { parsePositiveInt } = require('../utils/validators');
+const { resolveDocumentFilePath } = require('../utils/storagePaths');
 
 exports.dashboard = async (req, res) => {
   try {
@@ -76,8 +76,8 @@ exports.deleteDocument = async (req, res) => {
     const doc = await documentModel.getDocumentById(id);
     if (doc) {
       await documentModel.deleteDocumentById(id);
-      const filePath = path.join(__dirname, '..', 'public', doc.duong_dan_tep.replace(/^\//, ''));
-      if (fs.existsSync(filePath)) {
+      const filePath = resolveDocumentFilePath(doc);
+      if (filePath && fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
       }
     }
