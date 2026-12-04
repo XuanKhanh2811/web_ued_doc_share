@@ -437,7 +437,7 @@ INSERT INTO TB_TAI_KHOAN (id_vai_tro, email, mat_khau_hash, trang_thai) VALUES
 INSERT INTO TB_HO_SO_SINH_VIEN (id_tai_khoan, ma_sinh_vien, ho_ten, lop_sinh_hoat, khoa_hoc, chuyen_nganh) VALUES
 (1, 'GV001', 'Quản trị Hệ thống UED DocShare', 'KHOA-CNTT', '2024-2028', 'Công nghệ thông tin'),
 (2, '24CNTT001', 'Nguyễn Minh Khoa', '24CNTT1', 'K2024-2028', 'Công nghệ phần mềm'),
-(3, '24CNTT029', 'Trần Quốc Trường', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin'),
+(3, '24CNTT029', 'Trương Quốc Anh', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin'),
 (4, '24CNTT012', 'Lê Hoàng Nam', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin'),
 (5, '24CNTT018', 'Phạm Thị Minh Thư', '24CNTT1', 'K2024-2028', 'Công nghệ phần mềm'),
 (6, '24CNTT035', 'Nguyễn Văn Đức', '24CNTT2', 'K2024-2028', 'Hệ thống thông tin'),
@@ -445,11 +445,11 @@ INSERT INTO TB_HO_SO_SINH_VIEN (id_tai_khoan, ma_sinh_vien, ho_ten, lop_sinh_hoa
 (8, '23CNTT008', 'Võ Đình Khải', '23CNTT1', 'K2023-2027', 'Công nghệ phần mềm'),
 (9, '23CNTT019', 'Đặng Bảo Trâm', '23CNTT1', 'K2023-2027', 'Hệ thống thông tin'),
 (10, '23CNTT041', 'Huỳnh Tấn Phát', '23CNTT2', 'K2023-2027', 'Công nghệ thông tin'),
-(11, '22CNTT007', 'Phan Nhật Hào', '22CNTT1', 'K2022-2026', 'Công nghệ phần mềm'),
+(11, '22CNTT007', 'Bùi Xuân Khánh', '22CNTT1', 'K2022-2026', 'Công nghệ phần mềm'),
 (12, '22CNTT024', 'Ngô Quỳnh Như', '22CNTT1', 'K2022-2026', 'Hệ thống thông tin'),
 (13, '24SPTH011', 'Bùi Gia Huy', '24SPTH1', 'K2024-2028', 'Sư phạm Tin học'),
 (14, '24SPTH027', 'Đoàn Thanh Thảo', '24SPTH1', 'K2024-2028', 'Sư phạm Tin học'),
-(15, '24CNTT055', 'Bùi Xuân Khánh', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin');
+(15, '24CNTT055', 'Phan Nhật Hào', '24CNTT1', 'K2024-2028', 'Công nghệ thông tin');
 
 INSERT INTO TB_HOC_KY (ma_hoc_ky, ten_hoc_ky, nam_hoc) VALUES
 ('HK1_2026_2027', 'Học kỳ 1 năm học 2026–2027', '2026–2027'),

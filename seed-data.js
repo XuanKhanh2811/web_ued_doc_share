@@ -494,11 +494,11 @@ const STUDENT_ACCOUNTS = [
   { email: 'sv6.23cntt1@ued.udn.vn', ma_sinh_vien: '23CNTT008', ho_ten: 'Võ Đình Khải', lop_sinh_hoat: '23CNTT1', khoa_hoc: 'K2023-2027', chuyen_nganh: 'Công nghệ phần mềm' },
   { email: 'sv7.23cntt1@ued.udn.vn', ma_sinh_vien: '23CNTT019', ho_ten: 'Đặng Bảo Trâm', lop_sinh_hoat: '23CNTT1', khoa_hoc: 'K2023-2027', chuyen_nganh: 'Hệ thống thông tin' },
   { email: 'sv8.23cntt2@ued.udn.vn', ma_sinh_vien: '23CNTT041', ho_ten: 'Huỳnh Tấn Phát', lop_sinh_hoat: '23CNTT2', khoa_hoc: 'K2023-2027', chuyen_nganh: 'Công nghệ thông tin' },
-  { email: 'sv9.22cntt1@ued.udn.vn', ma_sinh_vien: '22CNTT007', ho_ten: 'Phan Nhật Hào', lop_sinh_hoat: '22CNTT1', khoa_hoc: 'K2022-2026', chuyen_nganh: 'Công nghệ phần mềm' },
+  { email: 'sv9.22cntt1@ued.udn.vn', ma_sinh_vien: '22CNTT007', ho_ten: 'Bùi Xuân Khánh', lop_sinh_hoat: '22CNTT1', khoa_hoc: 'K2022-2026', chuyen_nganh: 'Công nghệ phần mềm' },
   { email: 'sv10.22cntt1@ued.udn.vn', ma_sinh_vien: '22CNTT024', ho_ten: 'Ngô Quỳnh Như', lop_sinh_hoat: '22CNTT1', khoa_hoc: 'K2022-2026', chuyen_nganh: 'Hệ thống thông tin' },
   { email: 'sv11.24spth1@ued.udn.vn', ma_sinh_vien: '24SPTH011', ho_ten: 'Bùi Gia Huy', lop_sinh_hoat: '24SPTH1', khoa_hoc: 'K2024-2028', chuyen_nganh: 'Sư phạm Tin học' },
   { email: 'sv12.24spth1@ued.udn.vn', ma_sinh_vien: '24SPTH027', ho_ten: 'Đoàn Thanh Thảo', lop_sinh_hoat: '24SPTH1', khoa_hoc: 'K2024-2028', chuyen_nganh: 'Sư phạm Tin học' },
-  { email: 'sv13.24cntt1@ued.udn.vn', ma_sinh_vien: '24CNTT055', ho_ten: 'Bùi Xuân Khánh', lop_sinh_hoat: '24CNTT1', khoa_hoc: 'K2024-2028', chuyen_nganh: 'Công nghệ thông tin' }
+  { email: 'sv13.24cntt1@ued.udn.vn', ma_sinh_vien: '24CNTT055', ho_ten: 'Phan Nhật Hào', lop_sinh_hoat: '24CNTT1', khoa_hoc: 'K2024-2028', chuyen_nganh: 'Công nghệ thông tin' }
 ];
 
 const COURSES = [

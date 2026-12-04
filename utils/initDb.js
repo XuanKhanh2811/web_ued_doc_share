@@ -33,6 +33,26 @@ async function applyEnvStaffPassword(email, newPassword) {
   }
 }
 
+async function syncStudentDisplayNames() {
+  const migrations = [
+    { email: 'sv1.24cntt1@ued.udn.vn', from: ['Trần Quốc Trường', 'Trương Quốc Anh '], to: 'Trương Quốc Anh' },
+    { email: 'sv13.24cntt1@ued.udn.vn', from: ['Bùi Xuân Khánh'], to: 'Phan Nhật Hào' },
+    { email: 'sv9.22cntt1@ued.udn.vn', from: ['Phan Nhật Hào', 'Lê Nhật Hào'], to: 'Bùi Xuân Khánh' }
+  ];
+
+  for (const m of migrations) {
+    const placeholders = m.from.map(() => '?').join(', ');
+    await db.query(
+      `UPDATE TB_HO_SO_SINH_VIEN hs
+       JOIN TB_TAI_KHOAN tk ON hs.id_tai_khoan = tk.id_tai_khoan
+       SET hs.ho_ten = ?
+       WHERE LOWER(tk.email) = LOWER(?)
+         AND CAST(hs.ho_ten AS BINARY) IN (${placeholders})`,
+      [m.to, m.email, ...m.from]
+    );
+  }
+}
+
 async function initDbIfNeeded() {
   const [tables] = await db.query(`SHOW TABLES LIKE 'TB_TAI_KHOAN'`);
   if (tables.length === 0) {
@@ -58,6 +78,7 @@ async function initDbIfNeeded() {
     }
   }
 
+  await syncStudentDisplayNames();
   await applyEnvStaffPassword('admin.cntt@ued.udn.vn', process.env.ADMIN_PASSWORD);
   await applyEnvStaffPassword('mod.cntt@ued.udn.vn', process.env.MOD_PASSWORD);
 }
