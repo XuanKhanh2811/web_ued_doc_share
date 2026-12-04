@@ -8,10 +8,19 @@ const CUSTOM_UPLOADS_ROOT = process.env.UPLOAD_STORAGE_DIR
   : PUBLIC_UPLOADS_ROOT;
 
 function ensureUploadRoot() {
-  if (!fs.existsSync(CUSTOM_UPLOADS_ROOT)) {
-    fs.mkdirSync(CUSTOM_UPLOADS_ROOT, { recursive: true });
+  try {
+    if (!fs.existsSync(CUSTOM_UPLOADS_ROOT)) {
+      fs.mkdirSync(CUSTOM_UPLOADS_ROOT, { recursive: true });
+    }
+    fs.accessSync(CUSTOM_UPLOADS_ROOT, fs.constants.W_OK);
+    return CUSTOM_UPLOADS_ROOT;
+  } catch (err) {
+    console.warn(`[STORAGE] Khong the ghi vao ${CUSTOM_UPLOADS_ROOT}, chuyen ve ${PUBLIC_UPLOADS_ROOT}:`, err.message);
+    if (!fs.existsSync(PUBLIC_UPLOADS_ROOT)) {
+      fs.mkdirSync(PUBLIC_UPLOADS_ROOT, { recursive: true });
+    }
+    return PUBLIC_UPLOADS_ROOT;
   }
-  return CUSTOM_UPLOADS_ROOT;
 }
 
 function isInsideRoot(target, root) {

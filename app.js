@@ -64,17 +64,28 @@ app.use((err, req, res, next) => {
   res.redirect(req.get('Referrer') || '/');
 });
 
-// Kiểm tra kết nối MySQL, tự khởi tạo lược đồ nếu CSDL trống và khởi chạy server
-db.query('SELECT 1')
-  .then(async () => {
-    const dbName = db.resolveDbConfig().database;
-    console.log(`[DB] Kết nối thành công tới MySQL database "${dbName}"`);
-    await initDbIfNeeded();
-    app.listen(PORT, () => {
-      console.log(`[SERVER] UED DocShare đang chạy tại: http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error('[DB ERROR] Không thể kết nối MySQL:', err.message);
-    console.error('=> Hãy kiểm tra XAMPP/MySQL đã bật chưa và file database/ued_docshare_mysql.sql đã được import chưa.');
-  });
+// Kiểm tra kết nối MySQL (có retry khi DB vừa khởi động trên Railway), tự khởi tạo lược đồ nếu trống và mở server
+async function startServerWithRetry(maxAttempts = 5, delayMs = 3000) {
+  const dbName = db.resolveDbConfig().database;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await db.query('SELECT 1');
+      console.log(`[DB] Kết nối thành công tới MySQL database "${dbName}"`);
+      await initDbIfNeeded();
+      app.listen(PORT, () => {
+        console.log(`[SERVER] UED DocShare đang chạy tại: http://localhost:${PORT}`);
+      });
+      return;
+    } catch (err) {
+      console.error(`[DB ERROR] Lần ${attempt}/${maxAttempts} không thể kết nối MySQL:`, err.message);
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      } else {
+        console.error('=> Hãy kiểm tra XAMPP/MySQL đã bật chưa và file database/ued_docshare_mysql.sql đã được import chưa.');
+        process.exit(1);
+      }
+    }
+  }
+}
+
+startServerWithRetry();
