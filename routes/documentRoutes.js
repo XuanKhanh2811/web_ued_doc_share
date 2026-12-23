@@ -5,6 +5,7 @@ const { requireAuth } = require('../middlewares/authMiddleware');
 const upload = require('../middlewares/uploadMiddleware');
 
 router.get('/', documentController.index);
+router.get('/api/stats/:type', documentController.statsDetailApi);
 router.get('/documents/upload', requireAuth, documentController.showUploadForm);
 router.post('/documents/upload', requireAuth, upload.single('tai_lieu_file'), documentController.uploadDocument);
 router.get('/documents/:id', documentController.detail);

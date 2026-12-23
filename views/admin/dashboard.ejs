@@ -1,130 +1,279 @@
 <%- include('../partials/header') %>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-  <div>
-    <h4 class="fw-bold mb-1"><i class="bi bi-shield-check text-primary me-2"></i>Quản trị &amp; Kiểm duyệt Học liệu</h4>
-    <p class="text-muted small mb-0">Duyệt tài liệu sinh viên đóng góp, quản lý học phần và thành viên hệ thống.</p>
+<div class="p-4 mb-4 bg-white rounded-4 shadow-sm border-start border-4 border-danger">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge bg-danger"><i class="bi bi-shield-lock-fill me-1"></i>QUẢN TRỊ VIÊN (ADMIN)</span>
+        <span class="small text-muted">Toàn quyền RBAC · Thành viên · Học phần · Tài liệu · Nhật ký</span>
+      </div>
+      <h4 class="fw-bold mb-1">Trung tâm Quản trị Hệ thống UED DocShare</h4>
+      <p class="text-muted small mb-0">
+        Xem lịch sử hoạt động từng thành viên, xóa thành viên/tài liệu vi phạm, phân quyền RBAC, quản lý danh mục học phần và giám sát an toàn hệ thống.
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/moderator" class="btn btn-outline-warning text-dark btn-sm fw-semibold">
+        <i class="bi bi-clipboard2-check me-1"></i>Mở khu Kiểm duyệt
+      </a>
+      <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+        <i class="bi bi-plus-circle me-1"></i>Thêm học phần mới
+      </button>
+    </div>
   </div>
-  <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addCourseModal">
-    <i class="bi bi-plus-circle me-1"></i>Thêm học phần mới
-  </button>
 </div>
 
-<!-- Thống kê -->
+<!-- 4 Thẻ thống kê quản trị (bấm để mở thẳng tab tương ứng) -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm rounded-4 p-3">
-      <div class="small text-muted">Tổng tài liệu (Công khai: <%= stats.approvedDocs %>)</div>
-      <div class="fs-4 fw-bold text-primary"><%= stats.totalDocs %></div>
-    </div>
+    <button type="button" class="card border-0 shadow-sm rounded-4 p-3 stat-card-link text-start w-100 border-top border-3 border-primary" data-open-admin-tab="#tab-users-btn">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="small text-muted">Thành viên (<%= stats.totalStudents %> SV)</div>
+        <i class="bi bi-people-fill text-primary"></i>
+      </div>
+      <div class="fs-3 fw-bold text-primary mt-1"><%= stats.totalUsers %></div>
+      <div class="small text-muted">Bấm để quản lý &amp; xem lịch sử</div>
+    </button>
   </div>
   <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm rounded-4 p-3">
-      <div class="small text-muted">Đang chờ duyệt</div>
-      <div class="fs-4 fw-bold text-warning"><%= stats.pendingDocs %></div>
-    </div>
+    <button type="button" class="card border-0 shadow-sm rounded-4 p-3 stat-card-link text-start w-100 border-top border-3 border-success" data-open-admin-tab="#tab-courses-btn">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="small text-muted">Học phần đang mở</div>
+        <i class="bi bi-book-fill text-success"></i>
+      </div>
+      <div class="fs-3 fw-bold text-success mt-1"><%= stats.totalCourses %></div>
+      <div class="small text-muted">Tổng trong danh mục: <%= courses.length %></div>
+    </button>
   </div>
   <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm rounded-4 p-3">
-      <div class="small text-muted">Học phần CNTT</div>
-      <div class="fs-4 fw-bold text-success"><%= stats.totalCourses %></div>
-    </div>
+    <button type="button" class="card border-0 shadow-sm rounded-4 p-3 stat-card-link text-start w-100 border-top border-3 border-dark" data-open-admin-tab="#tab-docs-btn">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="small text-muted">Tổng tài liệu</div>
+        <i class="bi bi-files text-dark"></i>
+      </div>
+      <div class="fs-3 fw-bold text-dark mt-1"><%= stats.totalDocs %></div>
+      <div class="small text-muted">Công khai: <%= stats.approvedDocs %> · Chờ: <%= stats.pendingDocs %></div>
+    </button>
   </div>
   <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm rounded-4 p-3">
-      <div class="small text-muted">Thành viên (<%= stats.totalStudents %> SV)</div>
-      <div class="fs-4 fw-bold text-dark"><%= stats.totalUsers %></div>
-    </div>
+    <button type="button" class="card border-0 shadow-sm rounded-4 p-3 stat-card-link text-start w-100 border-top border-3 border-danger" data-open-admin-tab="#tab-logs-btn">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="small text-muted">Nhật ký &amp; Bảo mật</div>
+        <i class="bi bi-activity text-danger"></i>
+      </div>
+      <div class="fs-3 fw-bold text-danger mt-1"><%= systemLogs.length + loginLogs.length %></div>
+      <div class="small text-muted"><%= systemLogs.length %> thao tác · <%= loginLogs.length %> đăng nhập</div>
+    </button>
   </div>
 </div>
 
 <!-- Tabs điều hướng quản trị -->
 <ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
   <li class="nav-item" role="presentation">
-    <button class="nav-link active fw-semibold" id="tab-docs-btn" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button" role="tab">
-      <i class="bi bi-file-earmark-check me-1"></i>Tài liệu (<%= documents.length %>)
+    <button class="nav-link active fw-semibold" id="tab-users-btn" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">
+      <i class="bi bi-person-badge me-1"></i>Thành viên &amp; Phân quyền RBAC (<%= allUsersCount %>)
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link fw-semibold" id="tab-courses-btn" data-bs-toggle="tab" data-bs-target="#tab-courses" type="button" role="tab">
-      <i class="bi bi-book me-1"></i>Học phần (<%= courses.length %>)
+      <i class="bi bi-book me-1"></i>Danh mục Học phần (<%= courses.length %>)
     </button>
   </li>
   <li class="nav-item" role="presentation">
-    <button class="nav-link fw-semibold" id="tab-users-btn" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">
-      <i class="bi bi-people me-1"></i>Tài khoản SV &amp; Thành viên (<%= users.length %>)
+    <button class="nav-link fw-semibold" id="tab-docs-btn" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button" role="tab">
+      <i class="bi bi-folder-check me-1"></i>Quản lý Tài liệu (<%= allDocsCount %>)
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold" id="tab-logs-btn" data-bs-toggle="tab" data-bs-target="#tab-logs" type="button" role="tab">
+      <i class="bi bi-journal-code me-1"></i>Nhật ký Hệ thống &amp; Đăng nhập
     </button>
   </li>
 </ul>
 
 <div class="tab-content">
-  <!-- Tab 1: Kiểm duyệt tài liệu -->
-  <div class="tab-pane fade show active" id="tab-docs" role="tabpanel">
+  <!-- Tab 1: Quản lý Thành viên, Xem lịch sử, Phân quyền RBAC & Xóa tài khoản vi phạm -->
+  <div class="tab-pane fade show active" id="tab-users" role="tabpanel">
     <div class="card border-0 shadow-sm rounded-4 mb-4">
       <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h6 class="fw-bold mb-0">Danh sách Tài liệu trên Hệ thống</h6>
-        <div class="btn-group btn-group-sm">
-          <a href="/admin" class="btn <%= !statusFilter ? 'btn-primary' : 'btn-outline-secondary' %>">Tất cả</a>
-          <a href="/admin?status=PENDING" class="btn <%= statusFilter === 'PENDING' ? 'btn-warning text-dark' : 'btn-outline-secondary' %>">Chờ duyệt</a>
-          <a href="/admin?status=APPROVED" class="btn <%= statusFilter === 'APPROVED' ? 'btn-success' : 'btn-outline-secondary' %>">Đã duyệt</a>
-          <a href="/admin?status=REJECTED" class="btn <%= statusFilter === 'REJECTED' ? 'btn-danger' : 'btn-outline-secondary' %>">Từ chối</a>
-          <a href="/admin?status=HIDDEN" class="btn <%= statusFilter === 'HIDDEN' ? 'btn-secondary' : 'btn-outline-secondary' %>">Đã ẩn</a>
+        <div>
+          <h6 class="fw-bold mb-0">Quản lý Thành viên, Lịch sử hoạt động &amp; Phân quyền RBAC</h6>
+          <div class="small text-muted">Xem chi tiết lịch sử đăng bài/tải/bình luận/đăng nhập, đổi vai trò, khóa hoặc xóa vĩnh viễn thành viên vi phạm.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <form action="/admin#users" method="GET" class="d-flex gap-1">
+            <% if (roleFilter) { %><input type="hidden" name="role" value="<%= roleFilter %>"><% } %>
+            <input type="text" name="q_user" value="<%= qUser %>" class="form-control form-control-sm" placeholder="Tìm tên, email, MSV, lớp..." style="min-width: 210px;">
+            <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-search"></i></button>
+          </form>
+          <div class="btn-group btn-group-sm">
+            <a href="/admin#users" class="btn <%= !roleFilter ? 'btn-primary' : 'btn-outline-secondary' %>">Tất cả (<%= allUsersCount %>)</a>
+            <a href="/admin?role=ADMIN#users" class="btn <%= roleFilter === 'ADMIN' ? 'btn-danger' : 'btn-outline-secondary' %>">ADMIN</a>
+            <a href="/admin?role=MODERATOR#users" class="btn <%= roleFilter === 'MODERATOR' ? 'btn-warning text-dark' : 'btn-outline-secondary' %>">MODERATOR</a>
+            <a href="/admin?role=STUDENT#users" class="btn <%= roleFilter === 'STUDENT' ? 'btn-info text-dark' : 'btn-outline-secondary' %>">STUDENT</a>
+          </div>
         </div>
       </div>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 small">
           <thead class="table-light">
             <tr>
-              <th>ID</th>
-              <th>Tiêu đề &amp; Học phần</th>
-              <th>Người đăng</th>
+              <th>MSV</th>
+              <th>Họ tên &amp; Email</th>
+              <th>Lớp / Chuyên ngành</th>
+              <th class="text-center">Hoạt động</th>
+              <th>Phân quyền (RBAC)</th>
               <th>Trạng thái</th>
-              <th class="text-end">Kiểm duyệt &amp; Thao tác</th>
+              <th class="text-end">Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            <% documents.forEach(doc => { %>
-              <tr>
-                <td>#<%= doc.id_tai_lieu %></td>
+            <% if (users.length === 0) { %>
+              <tr><td colspan="7" class="text-center text-muted py-4">Không tìm thấy thành viên nào khớp bộ lọc.</td></tr>
+            <% } else { %>
+              <% users.forEach(u => { %>
+                <tr>
+                  <td><code><%= u.ma_sinh_vien || '-' %></code></td>
+                  <td>
+                    <div class="fw-semibold"><%= u.ho_ten || u.email %></div>
+                    <div class="text-muted"><%= u.email %></div>
+                    <% if (u.lan_dang_nhap_cuoi) { %>
+                      <div class="text-muted" style="font-size: 0.74rem;">
+                        Đăng nhập cuối: <%= new Date(u.lan_dang_nhap_cuoi).toLocaleString('vi-VN') %>
+                      </div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div><span class="badge bg-light text-dark border"><%= u.lop_sinh_hoat || '-' %></span> <span class="text-muted"><%= u.khoa_hoc || '' %></span></div>
+                    <div class="text-muted"><%= u.chuyen_nganh || '' %></div>
+                  </td>
+                  <td class="text-center text-nowrap">
+                    <span class="badge bg-primary bg-opacity-10 text-primary" title="Tài liệu đã đăng"><i class="bi bi-file-earmark-text"></i> <%= u.so_tai_lieu %></span>
+                    <span class="badge bg-info bg-opacity-10 text-dark" title="Lượt tải xuống"><i class="bi bi-download"></i> <%= u.so_luot_tai %></span>
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary" title="Bình luận"><i class="bi bi-chat-dots"></i> <%= u.so_binh_luan %></span>
+                  </td>
+                  <td class="text-nowrap">
+                    <% if (Number(u.id_tai_khoan) !== Number(currentUser.id_tai_khoan)) { %>
+                      <form action="/admin/users/<%= u.id_tai_khoan %>/role" method="POST" class="d-flex align-items-center gap-1">
+                        <select name="id_vai_tro" class="form-select form-select-sm" style="width: auto;">
+                          <% roles.forEach(r => { %>
+                            <option value="<%= r.id_vai_tro %>" <%= Number(u.id_vai_tro) === Number(r.id_vai_tro) ? 'selected' : '' %>>
+                              <%= r.ma_vai_tro %> - <%= r.ten_vai_tro %>
+                            </option>
+                          <% }) %>
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary btn-sm" title="Lưu vai trò">Lưu</button>
+                      </form>
+                    <% } else { %>
+                      <span class="badge bg-danger"><%= u.ma_vai_tro %> (Bạn)</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <span class="badge <%= u.trang_thai === 'ACTIVE' ? 'bg-success' : 'bg-secondary' %>"><%= u.trang_thai %></span>
+                    <% if (u.so_lan_sai >= 3) { %>
+                      <div class="text-danger" style="font-size: 0.72rem;">Sai MK: <%= u.so_lan_sai %> lần</div>
+                    <% } %>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <button
+                      type="button"
+                      class="btn btn-outline-info text-dark btn-sm btn-user-history"
+                      data-id="<%= u.id_tai_khoan %>"
+                      title="Xem lịch sử hoạt động của thành viên"
+                    >
+                      <i class="bi bi-clock-history"></i> Lịch sử
+                    </button>
+                    <% if (Number(u.id_tai_khoan) !== Number(currentUser.id_tai_khoan)) { %>
+                      <form action="/admin/users/<%= u.id_tai_khoan %>/status" method="POST" class="d-inline">
+                        <input type="hidden" name="trang_thai" value="<%= u.trang_thai === 'ACTIVE' ? 'LOCKED' : 'ACTIVE' %>">
+                        <button type="submit" class="btn btn-sm <%= u.trang_thai === 'ACTIVE' ? 'btn-outline-warning text-dark' : 'btn-outline-success' %>" title="<%= u.trang_thai === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa' %>">
+                          <i class="bi <%= u.trang_thai === 'ACTIVE' ? 'bi-lock' : 'bi-unlock' %>"></i>
+                        </button>
+                      </form>
+                      <button
+                        type="button"
+                        class="btn btn-danger btn-sm btn-delete-user"
+                        data-id="<%= u.id_tai_khoan %>"
+                        data-name="<%= u.ho_ten || u.email %>"
+                        data-email="<%= u.email %>"
+                        data-docs="<%= u.so_tai_lieu %>"
+                        title="Xóa vĩnh viễn thành viên vi phạm"
+                      >
+                        <i class="bi bi-person-x"></i> Xóa
+                      </button>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Danh mục Học phần (Thêm / Sửa / Bật-Tắt) -->
+  <div class="tab-pane fade" id="tab-courses" role="tabpanel">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="fw-bold mb-0">Danh mục Học phần Khoa CNTT</h6>
+          <div class="small text-muted">Đặc quyền Quản trị viên: thêm mới, cập nhật đề cương/tín chỉ hoặc tạm ẩn học phần.</div>
+        </div>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+          <i class="bi bi-plus-lg me-1"></i>Thêm học phần
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Mã HP</th>
+              <th>Tên học phần</th>
+              <th class="text-center">Số TC</th>
+              <th>Học kỳ</th>
+              <th class="text-center">Tài liệu</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Quản lý</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% courses.forEach(c => { %>
+              <tr class="<%= c.trang_thai ? '' : 'table-light text-muted' %>">
+                <td><span class="badge bg-primary bg-opacity-10 text-primary"><%= c.ma_hoc_phan %></span></td>
                 <td>
-                  <a href="/documents/<%= doc.id_tai_lieu %>" class="fw-bold text-decoration-none text-dark"><%= doc.tieu_de %></a>
-                  <div class="text-muted"><%= doc.ma_hoc_phan %> - <%= doc.ten_hoc_phan %> (<%= doc.dinh_dang_tep %>)</div>
+                  <div class="fw-semibold"><%= c.ten_hoc_phan %></div>
+                  <% if (c.mo_ta) { %><div class="text-muted"><%= c.mo_ta %></div><% } %>
+                </td>
+                <td class="text-center"><%= c.so_tin_chi %></td>
+                <td><%= c.ten_hoc_ky %></td>
+                <td class="text-center">
+                  <span class="fw-bold"><%= c.so_tai_lieu %></span>
+                  <span class="text-muted">/ <%= c.tong_tai_lieu %></span>
                 </td>
                 <td>
-                  <div><%= doc.ten_nguoi_dang %></div>
-                  <% if (doc.lop_sinh_hoat) { %><small class="text-muted"><%= doc.lop_sinh_hoat %></small><% } %>
-                </td>
-                <td>
-                  <% if (doc.trang_thai_duyet === 'PENDING') { %>
-                    <span class="badge bg-warning text-dark">PENDING</span>
-                  <% } else if (doc.trang_thai_duyet === 'APPROVED') { %>
-                    <span class="badge bg-success">APPROVED</span>
-                  <% } else if (doc.trang_thai_duyet === 'REJECTED') { %>
-                    <span class="badge bg-danger">REJECTED</span>
-                  <% } else { %>
-                    <span class="badge bg-secondary">HIDDEN</span>
-                  <% } %>
+                  <span class="badge <%= c.trang_thai ? 'bg-success' : 'bg-secondary' %>">
+                    <%= c.trang_thai ? 'Đang mở' : 'Tạm ẩn' %>
+                  </span>
                 </td>
                 <td class="text-end text-nowrap">
-                  <% if (doc.trang_thai_duyet !== 'APPROVED') { %>
-                    <form action="/admin/documents/<%= doc.id_tai_lieu %>/moderate" method="POST" class="d-inline">
-                      <input type="hidden" name="hanh_dong" value="APPROVED">
-                      <button type="submit" class="btn btn-success btn-sm">Duyệt</button>
-                    </form>
-                  <% } %>
-                  <% if (doc.trang_thai_duyet === 'PENDING') { %>
-                    <button type="button" class="btn btn-outline-warning text-dark btn-sm btn-reject" data-id="<%= doc.id_tai_lieu %>" data-title="<%= doc.tieu_de %>">
-                      Từ chối
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm btn-edit-course"
+                    data-id="<%= c.id_hoc_phan %>"
+                    data-semester="<%= c.id_hoc_ky %>"
+                    data-code="<%= c.ma_hoc_phan %>"
+                    data-name="<%= c.ten_hoc_phan %>"
+                    data-credits="<%= c.so_tin_chi %>"
+                    data-desc="<%= c.mo_ta || '' %>"
+                  >
+                    <i class="bi bi-pencil"></i> Sửa
+                  </button>
+                  <form action="/admin/courses/<%= c.id_hoc_phan %>/status" method="POST" class="d-inline">
+                    <input type="hidden" name="trang_thai" value="<%= c.trang_thai ? 0 : 1 %>">
+                    <button type="submit" class="btn btn-sm <%= c.trang_thai ? 'btn-outline-secondary' : 'btn-outline-success' %>">
+                      <%= c.trang_thai ? 'Tạm ẩn' : 'Mở lại' %>
                     </button>
-                  <% } %>
-                  <% if (doc.trang_thai_duyet === 'APPROVED') { %>
-                    <form action="/admin/documents/<%= doc.id_tai_lieu %>/moderate" method="POST" class="d-inline">
-                      <input type="hidden" name="hanh_dong" value="HIDDEN">
-                      <button type="submit" class="btn btn-outline-secondary btn-sm" title="Ẩn khỏi danh sách công khai">Ẩn</button>
-                    </form>
-                  <% } %>
-                  <form action="/admin/documents/<%= doc.id_tai_lieu %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Xóa vĩnh viễn tài liệu này?');">
-                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
                   </form>
                 </td>
               </tr>
@@ -135,105 +284,244 @@
     </div>
   </div>
 
-  <!-- Tab 2: Danh sách học phần -->
-  <div class="tab-pane fade" id="tab-courses" role="tabpanel">
+  <!-- Tab 3: Toàn quyền Tài liệu (kèm Xóa vĩnh viễn) -->
+  <div class="tab-pane fade" id="tab-docs" role="tabpanel">
     <div class="card border-0 shadow-sm rounded-4 mb-4">
-      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h6 class="fw-bold mb-0">Danh mục Học phần Khoa CNTT</h6>
-        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCourseModal">+ Thêm học phần</button>
+      <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h6 class="fw-bold mb-0">Quản lý Toàn bộ Tài liệu (Đặc quyền Xóa vĩnh viễn)</h6>
+          <div class="small text-muted">Kiểm tra lại nội dung và xóa vĩnh viễn tài liệu vi phạm (cả bản ghi DB và tệp vật lý).</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <form action="/admin#docs" method="GET" class="d-flex gap-1">
+            <% if (statusFilter) { %><input type="hidden" name="status" value="<%= statusFilter %>"><% } %>
+            <input type="text" name="q_doc" value="<%= qDoc %>" class="form-control form-control-sm" placeholder="Tìm tiêu đề, mã HP, người đăng..." style="min-width: 210px;">
+            <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-search"></i></button>
+          </form>
+          <div class="btn-group btn-group-sm">
+            <a href="/admin#docs" class="btn <%= !statusFilter ? 'btn-primary' : 'btn-outline-secondary' %>">Tất cả</a>
+            <a href="/admin?status=PENDING#docs" class="btn <%= statusFilter === 'PENDING' ? 'btn-warning text-dark' : 'btn-outline-secondary' %>">Chờ duyệt</a>
+            <a href="/admin?status=APPROVED#docs" class="btn <%= statusFilter === 'APPROVED' ? 'btn-success' : 'btn-outline-secondary' %>">Đã duyệt</a>
+            <a href="/admin?status=REJECTED#docs" class="btn <%= statusFilter === 'REJECTED' ? 'btn-danger' : 'btn-outline-secondary' %>">Từ chối</a>
+            <a href="/admin?status=HIDDEN#docs" class="btn <%= statusFilter === 'HIDDEN' ? 'btn-secondary' : 'btn-outline-secondary' %>">Đã ẩn</a>
+          </div>
+        </div>
       </div>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 small">
           <thead class="table-light">
             <tr>
-              <th>Mã HP</th>
-              <th>Tên học phần</th>
-              <th>Số TC</th>
-              <th>Học kỳ</th>
-              <th class="text-end">Tài liệu công khai</th>
+              <th>ID</th>
+              <th>Tiêu đề &amp; Học phần</th>
+              <th>Người đăng</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác quản trị</th>
             </tr>
           </thead>
           <tbody>
-            <% courses.forEach(c => { %>
-              <tr>
-                <td><span class="badge bg-primary bg-opacity-10 text-primary"><%= c.ma_hoc_phan %></span></td>
-                <td>
-                  <div class="fw-semibold"><%= c.ten_hoc_phan %></div>
-                  <% if (c.mo_ta) { %><div class="text-muted"><%= c.mo_ta %></div><% } %>
-                </td>
-                <td><%= c.so_tin_chi %></td>
-                <td><%= c.ten_hoc_ky %></td>
-                <td class="text-end fw-bold"><%= c.so_tai_lieu %></td>
-              </tr>
-            <% }) %>
+            <% if (documents.length === 0) { %>
+              <tr><td colspan="5" class="text-center text-muted py-4">Không tìm thấy tài liệu nào khớp bộ lọc.</td></tr>
+            <% } else { %>
+              <% documents.forEach(doc => { %>
+                <tr>
+                  <td>#<%= doc.id_tai_lieu %></td>
+                  <td>
+                    <a href="/documents/<%= doc.id_tai_lieu %>" target="_blank" class="fw-bold text-decoration-none text-dark">
+                      <%= doc.tieu_de %> <i class="bi bi-box-arrow-up-right small text-primary ms-1"></i>
+                    </a>
+                    <div class="text-muted"><%= doc.ma_hoc_phan %> - <%= doc.ten_hoc_phan %> (<%= doc.dinh_dang_tep %>) · <%= doc.luot_xem %> xem · <%= doc.luot_tai %> tải</div>
+                  </td>
+                  <td>
+                    <div><%= doc.ten_nguoi_dang %></div>
+                    <% if (doc.lop_sinh_hoat) { %><small class="text-muted"><%= doc.lop_sinh_hoat %></small><% } %>
+                  </td>
+                  <td>
+                    <% if (doc.trang_thai_duyet === 'PENDING') { %>
+                      <span class="badge bg-warning text-dark">PENDING</span>
+                    <% } else if (doc.trang_thai_duyet === 'APPROVED') { %>
+                      <span class="badge bg-success">APPROVED</span>
+                    <% } else if (doc.trang_thai_duyet === 'REJECTED') { %>
+                      <span class="badge bg-danger">REJECTED</span>
+                    <% } else { %>
+                      <span class="badge bg-secondary">HIDDEN</span>
+                    <% } %>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <a href="/documents/<%= doc.id_tai_lieu %>" target="_blank" class="btn btn-outline-primary btn-sm" title="Kiểm tra nội dung tài liệu">
+                      <i class="bi bi-eye"></i>
+                    </a>
+                    <% if (doc.trang_thai_duyet !== 'APPROVED') { %>
+                      <form action="/admin/documents/<%= doc.id_tai_lieu %>/moderate" method="POST" class="d-inline">
+                        <input type="hidden" name="hanh_dong" value="APPROVED">
+                        <button type="submit" class="btn btn-success btn-sm">Duyệt</button>
+                      </form>
+                    <% } %>
+                    <% if (doc.trang_thai_duyet === 'PENDING') { %>
+                      <button type="button" class="btn btn-outline-warning text-dark btn-sm btn-reject" data-id="<%= doc.id_tai_lieu %>" data-title="<%= doc.tieu_de %>">
+                        Từ chối
+                      </button>
+                    <% } %>
+                    <% if (doc.trang_thai_duyet === 'APPROVED') { %>
+                      <form action="/admin/documents/<%= doc.id_tai_lieu %>/moderate" method="POST" class="d-inline">
+                        <input type="hidden" name="hanh_dong" value="HIDDEN">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Ẩn</button>
+                      </form>
+                    <% } %>
+                    <form action="/admin/documents/<%= doc.id_tai_lieu %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Xóa VĨNH VIỄN tài liệu và tệp trên máy chủ? Hành động này không thể hoàn tác.');">
+                      <button type="submit" class="btn btn-danger btn-sm" title="Xóa vĩnh viễn (Chỉ ADMIN)"><i class="bi bi-trash"></i> Xóa</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
           </tbody>
         </table>
       </div>
     </div>
   </div>
 
-  <!-- Tab 3: Quản lý tài khoản sinh viên & thành viên -->
-  <div class="tab-pane fade" id="tab-users" role="tabpanel">
-    <div class="card border-0 shadow-sm rounded-4 mb-4">
-      <div class="card-header bg-white py-3">
-        <h6 class="fw-bold mb-0">Danh sách Tài khoản Thành viên &amp; Sinh viên</h6>
-      </div>
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 small">
-          <thead class="table-light">
-            <tr>
-              <th>MSV</th>
-              <th>Họ tên &amp; Email</th>
-              <th>Lớp / Khóa / Chuyên ngành</th>
-              <th>Vai trò</th>
-              <th class="text-center">Tài liệu</th>
-              <th>Trạng thái</th>
-              <% if (currentUser && currentUser.ma_vai_tro === 'ADMIN') { %>
-                <th class="text-end">Thao tác</th>
-              <% } %>
-            </tr>
-          </thead>
-          <tbody>
-            <% users.forEach(u => { %>
-              <tr>
-                <td><code><%= u.ma_sinh_vien || '-' %></code></td>
-                <td>
-                  <div class="fw-semibold"><%= u.ho_ten || u.email %></div>
-                  <div class="text-muted"><%= u.email %></div>
-                </td>
-                <td>
-                  <div><span class="badge bg-light text-dark border"><%= u.lop_sinh_hoat || '-' %></span> <span class="text-muted"><%= u.khoa_hoc || '' %></span></div>
-                  <div class="text-muted"><%= u.chuyen_nganh || '' %></div>
-                </td>
-                <td>
-                  <span class="badge <%= u.ma_vai_tro === 'ADMIN' ? 'bg-danger' : (u.ma_vai_tro === 'MODERATOR' ? 'bg-warning text-dark' : 'bg-primary') %>">
-                    <%= u.ma_vai_tro %>
-                  </span>
-                </td>
-                <td class="text-center fw-semibold"><%= u.so_tai_lieu %></td>
-                <td>
-                  <span class="badge <%= u.trang_thai === 'ACTIVE' ? 'bg-success' : 'bg-secondary' %>"><%= u.trang_thai %></span>
-                </td>
-                <% if (currentUser && currentUser.ma_vai_tro === 'ADMIN') { %>
-                  <td class="text-end">
-                    <% if (Number(u.id_tai_khoan) !== Number(currentUser.id_tai_khoan)) { %>
-                      <form action="/admin/users/<%= u.id_tai_khoan %>/status" method="POST" class="d-inline">
-                        <input type="hidden" name="trang_thai" value="<%= u.trang_thai === 'ACTIVE' ? 'LOCKED' : 'ACTIVE' %>">
-                        <button type="submit" class="btn btn-sm <%= u.trang_thai === 'ACTIVE' ? 'btn-outline-danger' : 'btn-outline-success' %>">
-                          <%= u.trang_thai === 'ACTIVE' ? 'Khóa' : 'Mở khóa' %>
-                        </button>
-                      </form>
-                    <% } else { %>
-                      <span class="text-muted">Đang đăng nhập</span>
-                    <% } %>
-                  </td>
+  <!-- Tab 4: Nhật ký Hệ thống & Giám sát Đăng nhập -->
+  <div class="tab-pane fade" id="tab-logs" role="tabpanel">
+    <div class="row g-4">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-header bg-white py-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-terminal text-primary me-2"></i>Nhật ký Thao tác Quản trị (TB_NHAT_KY_HE_THONG)</h6>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Quản trị viên</th>
+                  <th>Module</th>
+                  <th>Hành động</th>
+                  <th>Chi tiết</th>
+                  <th>IP</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (systemLogs.length === 0) { %>
+                  <tr><td colspan="6" class="text-center text-muted py-4">Chưa có thao tác quản trị nào được ghi nhận.</td></tr>
+                <% } else { %>
+                  <% systemLogs.forEach(log => { %>
+                    <tr>
+                      <td class="text-nowrap text-muted"><%= new Date(log.thoi_gian).toLocaleString('vi-VN') %></td>
+                      <td class="text-nowrap fw-semibold"><%= log.ten_nguoi_thuc_hien %></td>
+                      <td><span class="badge bg-primary bg-opacity-10 text-primary"><%= log.ma_module %></span></td>
+                      <td><code><%= log.hanh_dong %></code></td>
+                      <td><%= log.chi_tiet || log.doi_tuong_tac_dong || '-' %></td>
+                      <td class="text-muted"><code><%= log.dia_chi_ip || '-' %></code></td>
+                    </tr>
+                  <% }) %>
                 <% } %>
-              </tr>
-            <% }) %>
-          </tbody>
-        </table>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-header bg-white py-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-shield-exclamation text-danger me-2"></i>Nhật ký Đăng nhập &amp; An toàn Tài khoản (TB_LOG_DANG_NHAP)</h6>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Email / Tài khoản</th>
+                  <th>Trạng thái</th>
+                  <th>Địa chỉ IP</th>
+                  <th>Trình duyệt / Thiết bị</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (loginLogs.length === 0) { %>
+                  <tr><td colspan="5" class="text-center text-muted py-4">Chưa có lịch sử đăng nhập nào.</td></tr>
+                <% } else { %>
+                  <% loginLogs.forEach(lg => { %>
+                    <tr>
+                      <td class="text-nowrap text-muted"><%= new Date(lg.thoi_gian_dang_nhap).toLocaleString('vi-VN') %></td>
+                      <td>
+                        <div class="fw-semibold"><%= lg.ten_nguoi_dung %></div>
+                        <small class="text-muted"><%= lg.email_thu_nghiem %></small>
+                      </td>
+                      <td>
+                        <% if (lg.trang_thai_dang_nhap === 'SUCCESS') { %>
+                          <span class="badge bg-success">SUCCESS</span>
+                        <% } else if (lg.trang_thai_dang_nhap === 'FAILED') { %>
+                          <span class="badge bg-danger">FAILED</span>
+                        <% } else { %>
+                          <span class="badge bg-secondary">LOGOUT</span>
+                        <% } %>
+                      </td>
+                      <td><code><%= lg.dia_chi_ip %></code></td>
+                      <td class="text-muted text-truncate" style="max-width: 260px;" title="<%= lg.thiet_bi_trinh_duyet || '' %>">
+                        <%= lg.thiet_bi_trinh_duyet || '-' %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Modal Lịch sử Hoạt động Thành viên -->
+<div class="modal fade" id="userHistoryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header border-bottom">
+        <div>
+          <h5 class="modal-title fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Lịch sử hoạt động thành viên</h5>
+          <div class="small text-muted" id="uhSubtitle">Đang tải thông tin...</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="uhBody">
+        <div class="text-center py-5 text-muted">
+          <div class="spinner-border text-primary mb-2" role="status"></div>
+          <div class="small">Đang tải lịch sử hoạt động...</div>
+        </div>
+      </div>
+      <div class="modal-footer bg-light rounded-bottom-4">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xóa Vĩnh Viễn Thành Viên Vi Phạm -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form id="deleteUserForm" method="POST" class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h6 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xóa vĩnh viễn thành viên</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small mb-2">Bạn chuẩn bị xóa vĩnh viễn tài khoản:</p>
+        <div class="p-2 bg-light rounded-3 border small mb-3">
+          <div><strong id="delUserName"></strong></div>
+          <div class="text-muted" id="delUserEmail"></div>
+          <div class="text-danger mt-1" id="delUserWarn"></div>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold">Lý do xóa thành viên (ghi vào nhật ký hệ thống)</label>
+          <textarea name="ly_do_xoa" rows="2" class="form-control" placeholder="Ví dụ: Đăng tải tài liệu vi phạm bản quyền / spam bình luận nhiều lần..." required></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-danger btn-sm fw-semibold">Xác nhận xóa vĩnh viễn</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -279,7 +567,7 @@
         <div class="row g-2 mb-3">
           <div class="col-5">
             <label class="form-label small fw-semibold">Mã học phần *</label>
-            <input type="text" name="ma_hoc_phan" class="form-control" placeholder="CNTT320" required>
+            <input type="text" name="ma_hoc_phan" class="form-control" placeholder="CNTT330" required>
           </div>
           <div class="col-7">
             <label class="form-label small fw-semibold">Số tín chỉ</label>
@@ -303,19 +591,262 @@
   </div>
 </div>
 
-<script>
-document.querySelectorAll('.btn-reject').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.getElementById('rejectDocForm').action = '/admin/documents/' + btn.dataset.id + '/moderate';
-    document.getElementById('rejectDocTitle').textContent = btn.dataset.title;
-    new bootstrap.Modal(document.getElementById('rejectDocModal')).show();
-  });
-});
+<!-- Modal Sửa Học Phần -->
+<div class="modal fade" id="editCourseModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form id="editCourseForm" method="POST" class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold">Cập nhật Thông tin Học phần</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Học kỳ đào tạo</label>
+          <select name="id_hoc_ky" id="editCourseSemester" class="form-select">
+            <% semesters.forEach(hk => { %>
+              <option value="<%= hk.id_hoc_ky %>"><%= hk.ten_hoc_ky %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-5">
+            <label class="form-label small fw-semibold">Mã học phần *</label>
+            <input type="text" name="ma_hoc_phan" id="editCourseCode" class="form-control" required>
+          </div>
+          <div class="col-7">
+            <label class="form-label small fw-semibold">Số tín chỉ</label>
+            <input type="number" name="so_tin_chi" id="editCourseCredits" class="form-control" min="1" max="10">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Tên học phần *</label>
+          <input type="text" name="ten_hoc_phan" id="editCourseName" class="form-control" required>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold">Mô tả tóm tắt</label>
+          <textarea name="mo_ta" id="editCourseDesc" rows="2" class="form-control"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+        <button type="submit" class="btn btn-primary btn-sm fw-semibold">Cập nhật</button>
+      </div>
+    </form>
+  </div>
+</div>
 
-if (window.location.hash === '#users') {
-  const tabBtn = document.getElementById('tab-users-btn');
-  if (tabBtn && window.bootstrap) new bootstrap.Tab(tabBtn).show();
-}
+<script>
+(function () {
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function fmtDate(val) {
+    if (!val) return '-';
+    try { return new Date(val).toLocaleString('vi-VN'); } catch (e) { return String(val); }
+  }
+
+  document.querySelectorAll('.btn-reject').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('rejectDocForm').action = '/admin/documents/' + btn.dataset.id + '/moderate';
+      document.getElementById('rejectDocTitle').textContent = btn.dataset.title;
+      new bootstrap.Modal(document.getElementById('rejectDocModal')).show();
+    });
+  });
+
+  document.querySelectorAll('.btn-edit-course').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('editCourseForm').action = '/admin/courses/' + btn.dataset.id + '/update';
+      document.getElementById('editCourseSemester').value = btn.dataset.semester;
+      document.getElementById('editCourseCode').value = btn.dataset.code;
+      document.getElementById('editCourseName').value = btn.dataset.name;
+      document.getElementById('editCourseCredits').value = btn.dataset.credits;
+      document.getElementById('editCourseDesc').value = btn.dataset.desc || '';
+      new bootstrap.Modal(document.getElementById('editCourseModal')).show();
+    });
+  });
+
+  document.querySelectorAll('.btn-delete-user').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('deleteUserForm').action = '/admin/users/' + btn.dataset.id + '/delete';
+      document.getElementById('delUserName').textContent = btn.dataset.name;
+      document.getElementById('delUserEmail').textContent = btn.dataset.email;
+      const docCount = Number(btn.dataset.docs) || 0;
+      document.getElementById('delUserWarn').textContent = docCount > 0
+        ? 'Cảnh báo: Sẽ xóa kèm ' + docCount + ' tài liệu mà thành viên này đã chia sẻ cùng toàn bộ bình luận, đánh giá và lịch sử liên quan!'
+        : 'Hành động này sẽ xóa vĩnh viễn hồ sơ, bình luận, đánh giá và lịch sử liên quan. Không thể hoàn tác.';
+      new bootstrap.Modal(document.getElementById('deleteUserModal')).show();
+    });
+  });
+
+  // Modal Lịch sử hoạt động thành viên
+  const uhModalEl = document.getElementById('userHistoryModal');
+  const uhSubtitle = document.getElementById('uhSubtitle');
+  const uhBody = document.getElementById('uhBody');
+  let uhModal = null;
+
+  function renderUserHistory(data) {
+    const u = data.user;
+    uhSubtitle.textContent = (u.ho_ten || u.email) + ' (' + u.email + ') · ' + u.ma_vai_tro + ' · ' + u.trang_thai;
+
+    const statusBadge = (st) => {
+      if (st === 'APPROVED') return '<span class="badge bg-success">APPROVED</span>';
+      if (st === 'PENDING') return '<span class="badge bg-warning text-dark">PENDING</span>';
+      if (st === 'REJECTED') return '<span class="badge bg-danger">REJECTED</span>';
+      return '<span class="badge bg-secondary">' + esc(st) + '</span>';
+    };
+
+    const docsRows = (data.uploadedDocs || []).map((d) => (
+      '<tr id="uh-doc-row-' + d.id_tai_lieu + '">' +
+        '<td><a href="/documents/' + d.id_tai_lieu + '" target="_blank" class="fw-semibold text-decoration-none text-dark">' + esc(d.tieu_de) + '</a>' +
+          '<div class="text-muted" style="font-size:0.75rem;">' + esc(d.ma_hoc_phan) + ' · ' + esc(d.dinh_dang_tep) + ' · ' + fmtDate(d.ngay_dang) + '</div></td>' +
+        '<td>' + statusBadge(d.trang_thai_duyet) + '</td>' +
+        '<td class="text-end text-nowrap">' + d.luot_xem + ' / ' + d.luot_tai + '</td>' +
+        '<td class="text-end text-nowrap">' +
+          '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-uh-del-doc" data-id="' + d.id_tai_lieu + '" data-title="' + esc(d.tieu_de) + '"><i class="bi bi-trash"></i> Xóa</button>' +
+        '</td>' +
+      '</tr>'
+    )).join('') || '<tr><td colspan="4" class="text-center text-muted py-3">Chưa đăng tài liệu nào.</td></tr>';
+
+    const dlRows = (data.downloads || []).map((lx) => (
+      '<tr>' +
+        '<td class="text-nowrap text-muted">' + fmtDate(lx.thoi_gian_tai) + '</td>' +
+        '<td><a href="/documents/' + lx.id_tai_lieu + '" target="_blank" class="text-decoration-none text-dark">[' + esc(lx.ma_hoc_phan) + '] ' + esc(lx.tieu_de) + '</a></td>' +
+        '<td><code>' + esc(lx.dia_chi_ip) + '</code></td>' +
+      '</tr>'
+    )).join('') || '<tr><td colspan="3" class="text-center text-muted py-3">Chưa có lịch sử tải xuống.</td></tr>';
+
+    const cmtRows = (data.comments || []).map((c) => (
+      '<tr>' +
+        '<td class="text-nowrap text-muted">' + fmtDate(c.ngay_tao) + '</td>' +
+        '<td>' + esc(c.noi_dung) + '</td>' +
+        '<td><a href="/documents/' + c.id_tai_lieu + '" target="_blank" class="text-decoration-none">[' + esc(c.ma_hoc_phan) + ']</a></td>' +
+        '<td>' + (c.trang_thai ? '<span class="badge bg-success">Hiển thị</span>' : '<span class="badge bg-secondary">Đã ẩn</span>') + '</td>' +
+      '</tr>'
+    )).join('') || '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có bình luận nào.</td></tr>';
+
+    const rateRows = (data.ratings || []).map((r) => (
+      '<tr>' +
+        '<td class="text-nowrap text-muted">' + fmtDate(r.ngay_danh_gia) + '</td>' +
+        '<td><a href="/documents/' + r.id_tai_lieu + '" target="_blank" class="text-decoration-none text-dark">[' + esc(r.ma_hoc_phan) + '] ' + esc(r.tieu_de) + '</a></td>' +
+        '<td class="text-warning text-nowrap fw-bold">' + '★'.repeat(Number(r.so_sao) || 0) + '</td>' +
+        '<td>' + esc(r.nhan_xet || '-') + '</td>' +
+      '</tr>'
+    )).join('') || '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có đánh giá nào.</td></tr>';
+
+    const loginRows = (data.loginLogs || []).map((lg) => (
+      '<tr>' +
+        '<td class="text-nowrap text-muted">' + fmtDate(lg.thoi_gian_dang_nhap) + '</td>' +
+        '<td>' + (lg.trang_thai_dang_nhap === 'SUCCESS' ? '<span class="badge bg-success">SUCCESS</span>' : (lg.trang_thai_dang_nhap === 'FAILED' ? '<span class="badge bg-danger">FAILED</span>' : '<span class="badge bg-secondary">LOGOUT</span>')) + '</td>' +
+        '<td><code>' + esc(lg.dia_chi_ip) + '</code></td>' +
+        '<td class="text-muted text-truncate" style="max-width:240px;">' + esc(lg.thiet_bi_trinh_duyet || '-') + '</td>' +
+      '</tr>'
+    )).join('') || '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có nhật ký đăng nhập.</td></tr>';
+
+    const modRows = (data.moderationActions || []).map((m) => (
+      '<tr>' +
+        '<td class="text-nowrap text-muted">' + fmtDate(m.thoi_gian_duyet) + '</td>' +
+        '<td>' + statusBadge(m.hanh_dong) + '</td>' +
+        '<td><a href="/documents/' + m.id_tai_lieu + '" target="_blank" class="text-decoration-none text-dark">[' + esc(m.ma_hoc_phan) + '] ' + esc(m.tieu_de) + '</a></td>' +
+        '<td class="text-muted">' + esc(m.ghi_chu_ly_do || '-') + '</td>' +
+      '</tr>'
+    )).join('');
+
+    uhBody.innerHTML =
+      '<div class="row g-2 mb-3 small">' +
+        '<div class="col-md-4"><div class="p-2 bg-light rounded-3 border"><strong>MSV:</strong> ' + esc(u.ma_sinh_vien || '-') + ' · <strong>Lớp:</strong> ' + esc(u.lop_sinh_hoat || '-') + '</div></div>' +
+        '<div class="col-md-4"><div class="p-2 bg-light rounded-3 border"><strong>Ngành:</strong> ' + esc(u.chuyen_nganh || '-') + '</div></div>' +
+        '<div class="col-md-4"><div class="p-2 bg-light rounded-3 border"><strong>Ngày tạo:</strong> ' + fmtDate(u.ngay_tao) + '</div></div>' +
+      '</div>' +
+      '<div class="row g-2 mb-3 text-center small">' +
+        '<div class="col-3"><div class="p-2 bg-primary bg-opacity-10 rounded-3"><div class="text-muted">Tài liệu đăng</div><div class="fs-5 fw-bold text-primary">' + (data.uploadedDocs || []).length + '</div></div></div>' +
+        '<div class="col-3"><div class="p-2 bg-info bg-opacity-10 rounded-3"><div class="text-muted">Lượt tải</div><div class="fs-5 fw-bold text-dark">' + (data.downloads || []).length + '</div></div></div>' +
+        '<div class="col-3"><div class="p-2 bg-warning bg-opacity-10 rounded-3"><div class="text-muted">Bình luận</div><div class="fs-5 fw-bold text-warning">' + (data.comments || []).length + '</div></div></div>' +
+        '<div class="col-3"><div class="p-2 bg-secondary bg-opacity-10 rounded-3"><div class="text-muted">Đăng nhập</div><div class="fs-5 fw-bold text-secondary">' + (data.loginLogs || []).length + '</div></div></div>' +
+      '</div>' +
+      '<ul class="nav nav-pills nav-sm mb-3 gap-1" role="tablist">' +
+        '<li class="nav-item"><button class="nav-link active py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#uh-docs" type="button">Tài liệu đã đăng</button></li>' +
+        '<li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#uh-dl" type="button">Lịch sử tải</button></li>' +
+        '<li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#uh-cmt" type="button">Bình luận</button></li>' +
+        '<li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#uh-rate" type="button">Đánh giá</button></li>' +
+        '<li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#uh-login" type="button">Đăng nhập</button></li>' +
+        (modRows ? '<li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#uh-mod" type="button">Đã kiểm duyệt</button></li>' : '') +
+      '</ul>' +
+      '<div class="tab-content small">' +
+        '<div class="tab-pane fade show active" id="uh-docs"><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead class="table-light"><tr><th>Tài liệu</th><th>Trạng thái</th><th class="text-end">Xem/Tải</th><th class="text-end">Xóa</th></tr></thead><tbody>' + docsRows + '</tbody></table></div></div>' +
+        '<div class="tab-pane fade" id="uh-dl"><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead class="table-light"><tr><th>Thời gian</th><th>Tài liệu</th><th>IP</th></tr></thead><tbody>' + dlRows + '</tbody></table></div></div>' +
+        '<div class="tab-pane fade" id="uh-cmt"><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead class="table-light"><tr><th>Thời gian</th><th>Nội dung</th><th>Tài liệu</th><th>Trạng thái</th></tr></thead><tbody>' + cmtRows + '</tbody></table></div></div>' +
+        '<div class="tab-pane fade" id="uh-rate"><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead class="table-light"><tr><th>Thời gian</th><th>Tài liệu</th><th>Sao</th><th>Nhận xét</th></tr></thead><tbody>' + rateRows + '</tbody></table></div></div>' +
+        '<div class="tab-pane fade" id="uh-login"><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead class="table-light"><tr><th>Thời gian</th><th>Trạng thái</th><th>IP</th><th>Trình duyệt</th></tr></thead><tbody>' + loginRows + '</tbody></table></div></div>' +
+        (modRows ? '<div class="tab-pane fade" id="uh-mod"><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead class="table-light"><tr><th>Thời gian</th><th>Hành động</th><th>Tài liệu</th><th>Lý do</th></tr></thead><tbody>' + modRows + '</tbody></table></div></div>' : '') +
+      '</div>';
+
+    // Nút xóa nhanh tài liệu ngay trong modal kiểm tra lịch sử thành viên
+    uhBody.querySelectorAll('.btn-uh-del-doc').forEach((delBtn) => {
+      delBtn.addEventListener('click', async () => {
+        const docId = delBtn.dataset.id;
+        const docTitle = delBtn.dataset.title;
+        if (!confirm('Xóa VĨNH VIỄN tài liệu "' + docTitle + '" khỏi hệ thống?')) return;
+        delBtn.disabled = true;
+        try {
+          const resp = await fetch('/admin/documents/' + docId + '/delete', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json' }
+          });
+          const resData = await resp.json();
+          if (!resp.ok || !resData.ok) throw new Error(resData.message || 'Lỗi xóa tài liệu');
+          const row = document.getElementById('uh-doc-row-' + docId);
+          if (row) row.remove();
+        } catch (err) {
+          alert(err.message || 'Không thể xóa tài liệu.');
+          delBtn.disabled = false;
+        }
+      });
+    });
+  }
+
+  document.querySelectorAll('.btn-user-history').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!uhModal && window.bootstrap) uhModal = new bootstrap.Modal(uhModalEl);
+      uhSubtitle.textContent = 'Đang tải...';
+      uhBody.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border text-primary mb-2" role="status"></div><div class="small">Đang tải lịch sử hoạt động...</div></div>';
+      if (uhModal) uhModal.show();
+      try {
+        const resp = await fetch('/admin/users/' + btn.dataset.id + '/history');
+        const payload = await resp.json();
+        if (!resp.ok || !payload.ok) throw new Error(payload.message || 'Lỗi tải dữ liệu');
+        renderUserHistory(payload.data);
+      } catch (err) {
+        uhBody.innerHTML = '<div class="alert alert-danger small mb-0">' + esc(err.message || 'Không thể tải lịch sử thành viên.') + '</div>';
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-open-admin-tab]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const tabBtn = document.querySelector(el.dataset.openAdminTab);
+      if (tabBtn && window.bootstrap) new bootstrap.Tab(tabBtn).show();
+    });
+  });
+
+  const hashTabMap = {
+    '#users': 'tab-users-btn',
+    '#courses': 'tab-courses-btn',
+    '#docs': 'tab-docs-btn',
+    '#logs': 'tab-logs-btn'
+  };
+  const params = new URLSearchParams(window.location.search);
+  let targetTabId = hashTabMap[window.location.hash] || null;
+  if (!targetTabId && (params.get('status') || params.get('q_doc'))) targetTabId = 'tab-docs-btn';
+  if (!targetTabId && (params.get('role') || params.get('q_user'))) targetTabId = 'tab-users-btn';
+  if (targetTabId) {
+    const tabBtn = document.getElementById(targetTabId);
+    if (tabBtn && window.bootstrap) new bootstrap.Tab(tabBtn).show();
+  }
+})();
 </script>
 
 <%- include('../partials/footer') %>

@@ -65,6 +65,27 @@
       border: 1px solid #cbd5e1;
       padding: 6px 10px;
     }
+    .stat-pill-btn {
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .stat-pill-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(13, 71, 161, 0.12);
+      border-color: rgba(13, 110, 253, 0.28);
+    }
+    .stat-card-link {
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .stat-card-link:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.09) !important;
+    }
   </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
@@ -90,10 +111,21 @@
           <li class="nav-item">
             <a class="nav-link" href="/bookshelf"><i class="bi bi-bookmark-heart me-1"></i>Tủ sách cá nhân</a>
           </li>
-          <% if (currentUser.ma_vai_tro === 'ADMIN' || currentUser.ma_vai_tro === 'MODERATOR') { %>
+          <% if (currentUser.ma_vai_tro === 'ADMIN') { %>
             <li class="nav-item">
               <a class="nav-link text-warning fw-semibold" href="/admin">
-                <i class="bi bi-shield-check me-1"></i>Kiểm duyệt & Quản trị
+                <i class="bi bi-shield-lock-fill me-1"></i>Quản trị Hệ thống
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-info fw-semibold" href="/moderator">
+                <i class="bi bi-clipboard2-check me-1"></i>Kiểm duyệt
+              </a>
+            </li>
+          <% } else if (currentUser.ma_vai_tro === 'MODERATOR') { %>
+            <li class="nav-item">
+              <a class="nav-link text-warning fw-semibold" href="/moderator">
+                <i class="bi bi-clipboard2-check-fill me-1"></i>Khu vực Kiểm duyệt
               </a>
             </li>
           <% } %>

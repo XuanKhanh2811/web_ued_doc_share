@@ -8,6 +8,7 @@ const { initDbIfNeeded } = require('./utils/initDb');
 const { attachUserToViews } = require('./middlewares/authMiddleware');
 const authRoutes = require('./routes/authRoutes');
 const documentRoutes = require('./routes/documentRoutes');
+const moderatorRoutes = require('./routes/moderatorRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
@@ -49,6 +50,7 @@ app.get('/favicon.ico', (req, res) => res.status(204).end());
 // Định tuyến MVC
 app.use('/', authRoutes);
 app.use('/', documentRoutes);
+app.use('/moderator', moderatorRoutes);
 app.use('/admin', adminRoutes);
 
 // Xử lý lỗi upload Multer hoặc lỗi hệ thống

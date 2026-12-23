@@ -109,6 +109,20 @@ exports.index = async (req, res) => {
   }
 };
 
+exports.statsDetailApi = async (req, res) => {
+  try {
+    const type = String(req.params.type || '').toLowerCase();
+    if (!['documents', 'courses', 'downloads', 'members'].includes(type)) {
+      return res.status(400).json({ ok: false, message: 'Loại thống kê không hợp lệ.' });
+    }
+    const data = await documentModel.getPublicStatsDetail(type);
+    return res.json({ ok: true, type, data });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ ok: false, message: 'Không thể tải số liệu thống kê chi tiết.' });
+  }
+};
+
 exports.showUploadForm = async (req, res) => {
   try {
     const [courses, docTypes] = await Promise.all([

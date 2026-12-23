@@ -452,7 +452,10 @@ async function getSystemStats() {
     `SELECT COUNT(*) AS total,
             SUM(trang_thai_duyet = 'APPROVED') AS approved,
             SUM(trang_thai_duyet = 'PENDING') AS pending,
-            COALESCE(SUM(luot_tai), 0) AS downloads
+            SUM(trang_thai_duyet = 'REJECTED') AS rejected,
+            SUM(trang_thai_duyet = 'HIDDEN') AS hidden,
+            COALESCE(SUM(luot_tai), 0) AS downloads,
+            COALESCE(SUM(luot_xem), 0) AS views
      FROM TB_TAI_LIEU`
   );
   const [[users]] = await db.query(`SELECT COUNT(*) AS total FROM TB_TAI_KHOAN`);
@@ -463,15 +466,240 @@ async function getSystemStats() {
      WHERE vt.ma_vai_tro = 'STUDENT'`
   );
   const [[courses]] = await db.query(`SELECT COUNT(*) AS total FROM TB_HOC_PHAN WHERE trang_thai = 1`);
+  const [[comments]] = await db.query(
+    `SELECT COUNT(*) AS total,
+            SUM(trang_thai = 1) AS active,
+            SUM(trang_thai = 0) AS hidden
+     FROM TB_BINH_LUAN`
+  );
   return {
     totalDocs: Number(docs.total) || 0,
     approvedDocs: Number(docs.approved) || 0,
     pendingDocs: Number(docs.pending) || 0,
+    rejectedDocs: Number(docs.rejected) || 0,
+    hiddenDocs: Number(docs.hidden) || 0,
     totalDownloads: Number(docs.downloads) || 0,
+    totalViews: Number(docs.views) || 0,
     totalUsers: Number(users.total) || 0,
     totalStudents: Number(students.total) || 0,
-    totalCourses: Number(courses.total) || 0
+    totalCourses: Number(courses.total) || 0,
+    totalComments: Number(comments.total) || 0,
+    activeComments: Number(comments.active) || 0,
+    hiddenComments: Number(comments.hidden) || 0
   };
+}
+
+async function getPublicStatsDetail(type) {
+  if (type === 'documents') {
+    const [[summary]] = await db.query(
+      `SELECT COUNT(*) AS approvedDocs,
+              COALESCE(SUM(dung_luong_byte), 0) AS totalBytes,
+              COALESCE(AVG(NULLIF(diem_danh_gia_tb, 0)), 0) AS avgRating
+       FROM TB_TAI_LIEU
+       WHERE trang_thai_duyet = 'APPROVED'`
+    );
+    const [byFormat] = await db.query(
+      `SELECT UPPER(dinh_dang_tep) AS dinh_dang, COUNT(*) AS so_luong
+       FROM TB_TAI_LIEU
+       WHERE trang_thai_duyet = 'APPROVED'
+       GROUP BY UPPER(dinh_dang_tep)
+       ORDER BY so_luong DESC`
+    );
+    const [byType] = await db.query(
+      `SELECT ltl.id_loai, ltl.ten_loai, COUNT(tl.id_tai_lieu) AS so_luong
+       FROM TB_LOAI_TAI_LIEU ltl
+       LEFT JOIN TB_TAI_LIEU tl ON tl.id_loai = ltl.id_loai AND tl.trang_thai_duyet = 'APPROVED'
+       WHERE ltl.trang_thai = 1
+       GROUP BY ltl.id_loai, ltl.ten_loai
+       ORDER BY so_luong DESC, ltl.id_loai ASC`
+    );
+    const [recentDocs] = await db.query(
+      `SELECT tl.id_tai_lieu, tl.tieu_de, tl.dinh_dang_tep, tl.luot_xem, tl.luot_tai,
+              tl.diem_danh_gia_tb, tl.ngay_dang,
+              hp.ma_hoc_phan, hp.ten_hoc_phan, ltl.ten_loai
+       FROM TB_TAI_LIEU tl
+       JOIN TB_HOC_PHAN hp ON tl.id_hoc_phan = hp.id_hoc_phan
+       JOIN TB_LOAI_TAI_LIEU ltl ON tl.id_loai = ltl.id_loai
+       WHERE tl.trang_thai_duyet = 'APPROVED'
+       ORDER BY tl.ngay_dang DESC
+       LIMIT 10`
+    );
+    return {
+      summary: {
+        approvedDocs: Number(summary.approvedDocs) || 0,
+        totalBytes: Number(summary.totalBytes) || 0,
+        avgRating: Number(summary.avgRating) || 0
+      },
+      byFormat,
+      byType,
+      recentDocs
+    };
+  }
+
+  if (type === 'courses') {
+    const [courses] = await db.query(
+      `SELECT hp.id_hoc_phan, hp.ma_hoc_phan, hp.ten_hoc_phan, hp.so_tin_chi, hp.mo_ta,
+              hk.ten_hoc_ky, hk.nam_hoc,
+              COUNT(tl.id_tai_lieu) AS so_tai_lieu,
+              COALESCE(SUM(tl.luot_tai), 0) AS tong_luot_tai,
+              COALESCE(SUM(tl.luot_xem), 0) AS tong_luot_xem
+       FROM TB_HOC_PHAN hp
+       JOIN TB_HOC_KY hk ON hp.id_hoc_ky = hk.id_hoc_ky
+       LEFT JOIN TB_TAI_LIEU tl ON tl.id_hoc_phan = hp.id_hoc_phan AND tl.trang_thai_duyet = 'APPROVED'
+       WHERE hp.trang_thai = 1
+       GROUP BY hp.id_hoc_phan, hp.ma_hoc_phan, hp.ten_hoc_phan, hp.so_tin_chi, hp.mo_ta, hk.ten_hoc_ky, hk.nam_hoc
+       ORDER BY so_tai_lieu DESC, hp.ma_hoc_phan ASC`
+    );
+    return { courses };
+  }
+
+  if (type === 'downloads') {
+    const [[summary]] = await db.query(
+      `SELECT COALESCE(SUM(luot_tai), 0) AS totalDownloads,
+              COALESCE(SUM(luot_xem), 0) AS totalViews,
+              COUNT(*) AS approvedDocs
+       FROM TB_TAI_LIEU
+       WHERE trang_thai_duyet = 'APPROVED'`
+    );
+    const [topDocuments] = await db.query(
+      `SELECT tl.id_tai_lieu, tl.tieu_de, tl.dinh_dang_tep, tl.luot_tai, tl.luot_xem, tl.diem_danh_gia_tb,
+              hp.ma_hoc_phan, hp.ten_hoc_phan,
+              COALESCE(hs.ho_ten, tk.email) AS ten_nguoi_dang
+       FROM TB_TAI_LIEU tl
+       JOIN TB_HOC_PHAN hp ON tl.id_hoc_phan = hp.id_hoc_phan
+       JOIN TB_TAI_KHOAN tk ON tl.id_nguoi_dang = tk.id_tai_khoan
+       LEFT JOIN TB_HO_SO_SINH_VIEN hs ON tk.id_tai_khoan = hs.id_tai_khoan
+       WHERE tl.trang_thai_duyet = 'APPROVED'
+       ORDER BY tl.luot_tai DESC, tl.luot_xem DESC
+       LIMIT 10`
+    );
+    const [byCourse] = await db.query(
+      `SELECT hp.id_hoc_phan, hp.ma_hoc_phan, hp.ten_hoc_phan,
+              COUNT(tl.id_tai_lieu) AS so_tai_lieu,
+              COALESCE(SUM(tl.luot_tai), 0) AS tong_luot_tai
+       FROM TB_HOC_PHAN hp
+       JOIN TB_TAI_LIEU tl ON tl.id_hoc_phan = hp.id_hoc_phan AND tl.trang_thai_duyet = 'APPROVED'
+       GROUP BY hp.id_hoc_phan, hp.ma_hoc_phan, hp.ten_hoc_phan
+       HAVING tong_luot_tai > 0
+       ORDER BY tong_luot_tai DESC
+       LIMIT 8`
+    );
+    return {
+      summary: {
+        totalDownloads: Number(summary.totalDownloads) || 0,
+        totalViews: Number(summary.totalViews) || 0,
+        approvedDocs: Number(summary.approvedDocs) || 0
+      },
+      topDocuments,
+      byCourse
+    };
+  }
+
+  if (type === 'members') {
+    const [byRole] = await db.query(
+      `SELECT vt.ma_vai_tro, vt.ten_vai_tro, COUNT(tk.id_tai_khoan) AS so_luong
+       FROM TB_VAI_TRO vt
+       LEFT JOIN TB_TAI_KHOAN tk ON tk.id_vai_tro = vt.id_vai_tro
+       GROUP BY vt.id_vai_tro, vt.ma_vai_tro, vt.ten_vai_tro
+       ORDER BY FIELD(vt.ma_vai_tro, 'STUDENT', 'MODERATOR', 'ADMIN')`
+    );
+    const [byClass] = await db.query(
+      `SELECT COALESCE(NULLIF(hs.lop_sinh_hoat, ''), 'Khác') AS lop_sinh_hoat,
+              COUNT(*) AS so_luong
+       FROM TB_TAI_KHOAN tk
+       LEFT JOIN TB_HO_SO_SINH_VIEN hs ON tk.id_tai_khoan = hs.id_tai_khoan
+       GROUP BY COALESCE(NULLIF(hs.lop_sinh_hoat, ''), 'Khác')
+       ORDER BY so_luong DESC, lop_sinh_hoat ASC`
+    );
+    const [topContributors] = await db.query(
+      `SELECT COALESCE(hs.ho_ten, 'Thành viên UED') AS ho_ten,
+              hs.lop_sinh_hoat,
+              vt.ma_vai_tro,
+              vt.ten_vai_tro,
+              COUNT(tl.id_tai_lieu) AS so_tai_lieu,
+              COALESCE(SUM(tl.luot_tai), 0) AS tong_luot_tai,
+              COALESCE(SUM(tl.luot_xem), 0) AS tong_luot_xem
+       FROM TB_TAI_KHOAN tk
+       JOIN TB_VAI_TRO vt ON tk.id_vai_tro = vt.id_vai_tro
+       LEFT JOIN TB_HO_SO_SINH_VIEN hs ON tk.id_tai_khoan = hs.id_tai_khoan
+       LEFT JOIN TB_TAI_LIEU tl ON tl.id_nguoi_dang = tk.id_tai_khoan AND tl.trang_thai_duyet = 'APPROVED'
+       GROUP BY tk.id_tai_khoan, hs.ho_ten, hs.lop_sinh_hoat, vt.ma_vai_tro, vt.ten_vai_tro
+       ORDER BY so_tai_lieu DESC, tong_luot_tai DESC, tk.id_tai_khoan ASC
+       LIMIT 10`
+    );
+    return {
+      byRole,
+      byClass,
+      topContributors
+    };
+  }
+
+  return null;
+}
+
+async function getModerationHistory(limit = 50) {
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 50, 200));
+  const [rows] = await db.query(
+    `SELECT ls.*,
+            tl.tieu_de, tl.dinh_dang_tep, hp.ma_hoc_phan,
+            COALESCE(hs.ho_ten, tk.email) AS ten_nguoi_duyet,
+            vt.ma_vai_tro AS vai_tro_nguoi_duyet
+     FROM TB_LICH_SU_KIEM_DUYET ls
+     JOIN TB_TAI_LIEU tl ON ls.id_tai_lieu = tl.id_tai_lieu
+     JOIN TB_HOC_PHAN hp ON tl.id_hoc_phan = hp.id_hoc_phan
+     JOIN TB_TAI_KHOAN tk ON ls.id_nguoi_duyet = tk.id_tai_khoan
+     JOIN TB_VAI_TRO vt ON tk.id_vai_tro = vt.id_vai_tro
+     LEFT JOIN TB_HO_SO_SINH_VIEN hs ON tk.id_tai_khoan = hs.id_tai_khoan
+     ORDER BY ls.thoi_gian_duyet DESC, ls.id_kiem_duyet DESC
+     LIMIT ?`,
+    [safeLimit]
+  );
+  return rows;
+}
+
+async function getModerationStatsForUser(id_nguoi_duyet) {
+  const [[mine]] = await db.query(
+    `SELECT COUNT(*) AS totalActions,
+            SUM(hanh_dong = 'APPROVED') AS approvedByMe,
+            SUM(hanh_dong = 'REJECTED') AS rejectedByMe,
+            SUM(hanh_dong = 'HIDDEN') AS hiddenByMe
+     FROM TB_LICH_SU_KIEM_DUYET
+     WHERE id_nguoi_duyet = ?`,
+    [id_nguoi_duyet]
+  );
+  return {
+    totalActions: Number(mine.totalActions) || 0,
+    approvedByMe: Number(mine.approvedByMe) || 0,
+    rejectedByMe: Number(mine.rejectedByMe) || 0,
+    hiddenByMe: Number(mine.hiddenByMe) || 0
+  };
+}
+
+async function getAllCommentsForModeration(limit = 80) {
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 80, 200));
+  const [rows] = await db.query(
+    `SELECT bl.id_binh_luan, bl.id_tai_lieu, bl.noi_dung, bl.trang_thai, bl.ngay_tao,
+            tl.tieu_de, hp.ma_hoc_phan,
+            COALESCE(hs.ho_ten, tk.email) AS ho_ten,
+            hs.lop_sinh_hoat, vt.ma_vai_tro
+     FROM TB_BINH_LUAN bl
+     JOIN TB_TAI_LIEU tl ON bl.id_tai_lieu = tl.id_tai_lieu
+     JOIN TB_HOC_PHAN hp ON tl.id_hoc_phan = hp.id_hoc_phan
+     JOIN TB_TAI_KHOAN tk ON bl.id_tai_khoan = tk.id_tai_khoan
+     JOIN TB_VAI_TRO vt ON tk.id_vai_tro = vt.id_vai_tro
+     LEFT JOIN TB_HO_SO_SINH_VIEN hs ON tk.id_tai_khoan = hs.id_tai_khoan
+     ORDER BY bl.ngay_tao DESC, bl.id_binh_luan DESC
+     LIMIT ?`,
+    [safeLimit]
+  );
+  return rows;
+}
+
+async function updateCommentStatus(id_binh_luan, trang_thai) {
+  await db.query(
+    `UPDATE TB_BINH_LUAN SET trang_thai = ? WHERE id_binh_luan = ?`,
+    [Number(trang_thai) ? 1 : 0, id_binh_luan]
+  );
 }
 
 module.exports = {
@@ -494,5 +722,10 @@ module.exports = {
   getAllDocumentsForAdmin,
   moderateDocument,
   deleteDocumentById,
-  getSystemStats
+  getSystemStats,
+  getPublicStatsDetail,
+  getModerationHistory,
+  getModerationStatsForUser,
+  getAllCommentsForModeration,
+  updateCommentStatus
 };

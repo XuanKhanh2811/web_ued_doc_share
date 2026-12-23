@@ -1,0 +1,393 @@
+<%- include('../partials/header') %>
+
+<div class="p-4 mb-4 bg-white rounded-4 shadow-sm border-start border-4 border-warning">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge bg-warning text-dark"><i class="bi bi-clipboard2-check-fill me-1"></i>KIỂM DUYỆT VIÊN</span>
+        <span class="small text-muted">Thẩm định nội dung &amp; Chất lượng cộng đồng</span>
+      </div>
+      <h4 class="fw-bold mb-1">Khu vực Kiểm duyệt Học liệu &amp; Thảo luận</h4>
+      <p class="text-muted small mb-0">
+        Kiểm tra nội dung tài liệu sinh viên đóng góp trước khi xuất bản, xử lý bình luận vi phạm và theo dõi lịch sử thẩm định.
+      </p>
+    </div>
+    <% if (currentUser && currentUser.ma_vai_tro === 'ADMIN') { %>
+      <a href="/admin" class="btn btn-outline-primary btn-sm fw-semibold">
+        <i class="bi bi-shield-lock me-1"></i>Về Trung tâm Quản trị (ADMIN)
+      </a>
+    <% } %>
+  </div>
+</div>
+
+<!-- 4 Thẻ thống kê kiểm duyệt (bấm vào để chuyển nhanh) -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <a href="/moderator?status=PENDING" class="card border-0 shadow-sm rounded-4 p-3 stat-card-link border-top border-3 border-warning">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="small text-muted">Đang chờ duyệt</div>
+        <i class="bi bi-hourglass-split text-warning"></i>
+      </div>
+      <div class="fs-3 fw-bold text-warning mt-1"><%= stats.pendingDocs %></div>
+      <div class="small text-muted">Bấm để mở hàng đợi</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <button type="button" class="card border-0 shadow-sm rounded-4 p-3 stat-card-link text-start w-100 border-top border-3 border-success" data-open-mod-tab="#tab-mod-history-btn">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="small text-muted">Bạn đã duyệt xuất bản</div>
+        <i class="bi bi-check2-circle text-success"></i>
+      </div>
+      <div class="fs-3 fw-bold text-success mt-1"><%= myModStats.approvedByMe %></div>
+      <div class="small text-muted">Tổng thao tác của bạn: <%= myModStats.totalActions %></div>
+    </button>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="/moderator?status=REJECTED" class="card border-0 shadow-sm rounded-4 p-3 stat-card-link border-top border-3 border-danger">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="small text-muted">Từ chối / Tạm ẩn</div>
+        <i class="bi bi-eye-slash text-danger"></i>
+      </div>
+      <div class="fs-3 fw-bold text-danger mt-1"><%= stats.rejectedDocs + stats.hiddenDocs %></div>
+      <div class="small text-muted"><%= stats.rejectedDocs %> từ chối · <%= stats.hiddenDocs %> đã ẩn</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <button type="button" class="card border-0 shadow-sm rounded-4 p-3 stat-card-link text-start w-100 border-top border-3 border-info" data-open-mod-tab="#tab-mod-comments-btn">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="small text-muted">Bình luận thảo luận</div>
+        <i class="bi bi-chat-square-text text-info"></i>
+      </div>
+      <div class="fs-3 fw-bold text-dark mt-1"><%= stats.activeComments %></div>
+      <div class="small text-muted">Đang ẩn: <%= stats.hiddenComments %> bình luận</div>
+    </button>
+  </div>
+</div>
+
+<!-- Tabs nghiệp vụ kiểm duyệt -->
+<ul class="nav nav-tabs mb-3" id="moderatorTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active fw-semibold" id="tab-mod-queue-btn" data-bs-toggle="tab" data-bs-target="#tab-mod-queue" type="button" role="tab">
+      <i class="bi bi-inbox-fill me-1"></i>Hàng đợi Kiểm duyệt
+      <% if (stats.pendingDocs > 0) { %>
+        <span class="badge bg-warning text-dark ms-1"><%= stats.pendingDocs %></span>
+      <% } %>
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold" id="tab-mod-comments-btn" data-bs-toggle="tab" data-bs-target="#tab-mod-comments" type="button" role="tab">
+      <i class="bi bi-chat-dots me-1"></i>Kiểm duyệt Bình luận (<%= comments.length %>)
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold" id="tab-mod-history-btn" data-bs-toggle="tab" data-bs-target="#tab-mod-history" type="button" role="tab">
+      <i class="bi bi-clock-history me-1"></i>Lịch sử Kiểm duyệt (<%= history.length %>)
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <!-- Tab 1: Hàng đợi Kiểm duyệt Tài liệu -->
+  <div class="tab-pane fade show active" id="tab-mod-queue" role="tabpanel">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h6 class="fw-bold mb-0">Danh sách Tài liệu cần thẩm định</h6>
+          <div class="small text-muted">Kiểm duyệt viên có quyền xem trước, duyệt xuất bản, từ chối kèm lý do hoặc tạm ẩn tài liệu vi phạm (không có quyền xóa vĩnh viễn).</div>
+        </div>
+        <div class="btn-group btn-group-sm">
+          <a href="/moderator?status=PENDING" class="btn <%= statusFilter === 'PENDING' ? 'btn-warning text-dark fw-semibold' : 'btn-outline-secondary' %>">
+            Chờ duyệt (<%= stats.pendingDocs %>)
+          </a>
+          <a href="/moderator?status=APPROVED" class="btn <%= statusFilter === 'APPROVED' ? 'btn-success' : 'btn-outline-secondary' %>">Đã duyệt</a>
+          <a href="/moderator?status=REJECTED" class="btn <%= statusFilter === 'REJECTED' ? 'btn-danger' : 'btn-outline-secondary' %>">Từ chối</a>
+          <a href="/moderator?status=HIDDEN" class="btn <%= statusFilter === 'HIDDEN' ? 'btn-secondary' : 'btn-outline-secondary' %>">Đã ẩn</a>
+          <a href="/moderator?status=ALL" class="btn <%= statusFilter === 'ALL' ? 'btn-primary' : 'btn-outline-secondary' %>">Tất cả</a>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>ID</th>
+              <th>Tài liệu &amp; Học phần</th>
+              <th>Người đóng góp</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác kiểm duyệt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (documents.length === 0) { %>
+              <tr>
+                <td colspan="5" class="text-center text-muted py-5">
+                  <i class="bi bi-check2-all fs-2 text-success d-block mb-2"></i>
+                  <% if (statusFilter === 'PENDING') { %>
+                    Tuyệt vời! Hiện không còn tài liệu nào đang chờ kiểm duyệt.
+                  <% } else { %>
+                    Không có tài liệu nào thuộc trạng thái này.
+                  <% } %>
+                </td>
+              </tr>
+            <% } else { %>
+              <% documents.forEach(doc => { %>
+                <tr>
+                  <td>#<%= doc.id_tai_lieu %></td>
+                  <td>
+                    <a href="/documents/<%= doc.id_tai_lieu %>" target="_blank" class="fw-bold text-decoration-none text-dark">
+                      <%= doc.tieu_de %> <i class="bi bi-box-arrow-up-right small text-primary ms-1"></i>
+                    </a>
+                    <div class="text-muted">
+                      <span class="badge bg-primary bg-opacity-10 text-primary me-1"><%= doc.ma_hoc_phan %></span>
+                      <%= doc.ten_hoc_phan %> · <strong><%= doc.dinh_dang_tep %></strong>
+                    </div>
+                    <% if (doc.ly_do_tu_choi) { %>
+                      <div class="text-danger mt-1"><i class="bi bi-info-circle me-1"></i>Lý do từ chối: <%= doc.ly_do_tu_choi %></div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div><%= doc.ten_nguoi_dang %></div>
+                    <small class="text-muted">
+                      <%= doc.lop_sinh_hoat || 'UED' %> · <%= new Date(doc.ngay_dang).toLocaleDateString('vi-VN') %>
+                    </small>
+                  </td>
+                  <td>
+                    <% if (doc.trang_thai_duyet === 'PENDING') { %>
+                      <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                    <% } else if (doc.trang_thai_duyet === 'APPROVED') { %>
+                      <span class="badge bg-success">Đã duyệt</span>
+                    <% } else if (doc.trang_thai_duyet === 'REJECTED') { %>
+                      <span class="badge bg-danger">Từ chối</span>
+                    <% } else { %>
+                      <span class="badge bg-secondary">Đã ẩn</span>
+                    <% } %>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <a href="/documents/<%= doc.id_tai_lieu %>" target="_blank" class="btn btn-outline-primary btn-sm" title="Mở xem nội dung trước khi duyệt">
+                      <i class="bi bi-eye"></i> Xem
+                    </a>
+                    <% if (doc.trang_thai_duyet !== 'APPROVED') { %>
+                      <form action="/moderator/documents/<%= doc.id_tai_lieu %>/moderate" method="POST" class="d-inline">
+                        <input type="hidden" name="hanh_dong" value="APPROVED">
+                        <input type="hidden" name="redirect_status" value="<%= statusFilter %>">
+                        <button type="submit" class="btn btn-success btn-sm">
+                          <i class="bi bi-check-lg me-1"></i>Duyệt
+                        </button>
+                      </form>
+                    <% } %>
+                    <% if (doc.trang_thai_duyet === 'PENDING') { %>
+                      <button type="button" class="btn btn-outline-danger btn-sm btn-mod-reject" data-id="<%= doc.id_tai_lieu %>" data-title="<%= doc.tieu_de %>">
+                        Từ chối
+                      </button>
+                    <% } %>
+                    <% if (doc.trang_thai_duyet === 'APPROVED') { %>
+                      <button type="button" class="btn btn-outline-secondary btn-sm btn-mod-hide" data-id="<%= doc.id_tai_lieu %>" data-title="<%= doc.tieu_de %>">
+                        Tạm ẩn
+                      </button>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Kiểm duyệt Bình luận -->
+  <div class="tab-pane fade" id="tab-mod-comments" role="tabpanel">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white py-3">
+        <h6 class="fw-bold mb-0">Bình luận &amp; Thảo luận trên Học liệu</h6>
+        <div class="small text-muted">Ẩn các bình luận spam, sai chủ đề hoặc ngôn từ không phù hợp; có thể khôi phục bất kỳ lúc nào.</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Người bình luận</th>
+              <th>Nội dung thảo luận</th>
+              <th>Tài liệu</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (comments.length === 0) { %>
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">Chưa có bình luận nào trên hệ thống.</td>
+              </tr>
+            <% } else { %>
+              <% comments.forEach(c => { %>
+                <tr class="<%= c.trang_thai ? '' : 'table-light text-muted' %>">
+                  <td class="text-nowrap">
+                    <div class="fw-semibold"><%= c.ho_ten %></div>
+                    <small class="text-muted"><%= c.lop_sinh_hoat || c.ma_vai_tro %></small>
+                  </td>
+                  <td style="max-width: 380px;">
+                    <div><%= c.noi_dung %></div>
+                    <small class="text-muted"><%= new Date(c.ngay_tao).toLocaleString('vi-VN') %></small>
+                  </td>
+                  <td>
+                    <a href="/documents/<%= c.id_tai_lieu %>" target="_blank" class="text-decoration-none">
+                      <span class="badge bg-primary bg-opacity-10 text-primary"><%= c.ma_hoc_phan %></span>
+                      <%= c.tieu_de.length > 48 ? c.tieu_de.slice(0, 48) + '...' : c.tieu_de %>
+                    </a>
+                  </td>
+                  <td>
+                    <% if (c.trang_thai) { %>
+                      <span class="badge bg-success">Hiển thị</span>
+                    <% } else { %>
+                      <span class="badge bg-secondary">Đã ẩn</span>
+                    <% } %>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <form action="/moderator/comments/<%= c.id_binh_luan %>/status" method="POST" class="d-inline">
+                      <input type="hidden" name="trang_thai" value="<%= c.trang_thai ? 0 : 1 %>">
+                      <button type="submit" class="btn btn-sm <%= c.trang_thai ? 'btn-outline-danger' : 'btn-outline-success' %>">
+                        <i class="bi <%= c.trang_thai ? 'bi-eye-slash' : 'bi-eye' %> me-1"></i>
+                        <%= c.trang_thai ? 'Ẩn bình luận' : 'Khôi phục' %>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Lịch sử Kiểm duyệt -->
+  <div class="tab-pane fade" id="tab-mod-history" role="tabpanel">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white py-3">
+        <h6 class="fw-bold mb-0">Lịch sử Thẩm định Tài liệu gần đây</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Thời gian</th>
+              <th>Người duyệt</th>
+              <th>Hành động</th>
+              <th>Tài liệu</th>
+              <th>Ghi chú / Lý do</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (history.length === 0) { %>
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">Chưa có lịch sử kiểm duyệt nào.</td>
+              </tr>
+            <% } else { %>
+              <% history.forEach(h => { %>
+                <tr>
+                  <td class="text-nowrap text-muted"><%= new Date(h.thoi_gian_duyet).toLocaleString('vi-VN') %></td>
+                  <td class="text-nowrap">
+                    <strong><%= h.ten_nguoi_duyet %></strong>
+                    <span class="badge <%= h.vai_tro_nguoi_duyet === 'ADMIN' ? 'bg-danger' : 'bg-warning text-dark' %> ms-1"><%= h.vai_tro_nguoi_duyet %></span>
+                  </td>
+                  <td>
+                    <% if (h.hanh_dong === 'APPROVED') { %>
+                      <span class="badge bg-success">DUYỆT</span>
+                    <% } else if (h.hanh_dong === 'REJECTED') { %>
+                      <span class="badge bg-danger">TỪ CHỐI</span>
+                    <% } else { %>
+                      <span class="badge bg-secondary">TẠM ẨN</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <a href="/documents/<%= h.id_tai_lieu %>" class="text-decoration-none text-dark fw-semibold">
+                      [<%= h.ma_hoc_phan %>] <%= h.tieu_de %>
+                    </a>
+                  </td>
+                  <td class="text-muted"><%= h.ghi_chu_ly_do || '-' %></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Từ chối / Tạm ẩn Tài liệu -->
+<div class="modal fade" id="modActionModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form id="modActionForm" method="POST" class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold" id="modActionModalTitle">Từ chối Tài liệu</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2">Tài liệu: <strong id="modActionDocTitle"></strong></p>
+        <input type="hidden" name="hanh_dong" id="modActionType" value="REJECTED">
+        <input type="hidden" name="redirect_status" value="<%= statusFilter %>">
+        <label class="form-label small fw-semibold">Ghi chú / Lý do xử lý</label>
+        <textarea name="ghi_chu_ly_do" id="modActionReason" rows="3" class="form-control" placeholder="Ví dụ: Nội dung trùng lặp, mờ nhòe hoặc gắn sai học phần..." required></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" id="modActionSubmitBtn" class="btn btn-danger btn-sm fw-semibold">Xác nhận</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  const modalEl = document.getElementById('modActionModal');
+  const formEl = document.getElementById('modActionForm');
+  const titleEl = document.getElementById('modActionModalTitle');
+  const docTitleEl = document.getElementById('modActionDocTitle');
+  const actionTypeEl = document.getElementById('modActionType');
+  const reasonEl = document.getElementById('modActionReason');
+  const submitBtn = document.getElementById('modActionSubmitBtn');
+
+  function openModModal(id, title, action) {
+    formEl.action = '/moderator/documents/' + id + '/moderate';
+    docTitleEl.textContent = title;
+    actionTypeEl.value = action;
+    reasonEl.value = '';
+    if (action === 'HIDDEN') {
+      titleEl.textContent = 'Tạm ẩn Tài liệu khỏi danh sách công khai';
+      submitBtn.className = 'btn btn-secondary btn-sm fw-semibold';
+      submitBtn.textContent = 'Xác nhận tạm ẩn';
+    } else {
+      titleEl.textContent = 'Từ chối Tài liệu';
+      submitBtn.className = 'btn btn-danger btn-sm fw-semibold';
+      submitBtn.textContent = 'Xác nhận từ chối';
+    }
+    new bootstrap.Modal(modalEl).show();
+  }
+
+  document.querySelectorAll('.btn-mod-reject').forEach((btn) => {
+    btn.addEventListener('click', () => openModModal(btn.dataset.id, btn.dataset.title, 'REJECTED'));
+  });
+  document.querySelectorAll('.btn-mod-hide').forEach((btn) => {
+    btn.addEventListener('click', () => openModModal(btn.dataset.id, btn.dataset.title, 'HIDDEN'));
+  });
+
+  document.querySelectorAll('[data-open-mod-tab]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const tabBtn = document.querySelector(el.dataset.openModTab);
+      if (tabBtn && window.bootstrap) new bootstrap.Tab(tabBtn).show();
+    });
+  });
+
+  const hashTabMap = {
+    '#comments': 'tab-mod-comments-btn',
+    '#history': 'tab-mod-history-btn'
+  };
+  if (hashTabMap[window.location.hash]) {
+    const tabBtn = document.getElementById(hashTabMap[window.location.hash]);
+    if (tabBtn && window.bootstrap) new bootstrap.Tab(tabBtn).show();
+  }
+})();
+</script>
+
+<%- include('../partials/footer') %>
