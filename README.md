@@ -231,6 +231,7 @@ Dự án được xây dựng bởi nhóm sinh viên ngành **Công nghệ Thôn
 - **Repository GitHub:** [https://github.com/XuanKhanh2811/web_ued_doc_share](https://github.com/XuanKhanh2811/web_ued_doc_share)
 - **Thành viên tham gia phát triển:**
   - **Bùi Xuân Khánh** (`@XuanKhanh2811`) — Trưởng nhóm, Kiến trúc MVC, Thiết kế CSDL & Tích hợp Backend
-  - **Văn Bình** (`@Vanbinh06`) — Phát triển chức năng & Kiểm thử
-  - **Quốc Anh** (`@quocanh169206`) — Phát triển chức năng & Giao diện người dùng
-  - **Công Khải** (`congkhai23062k5@gmail.com`) — Phân tích nghiệp vụ & Tài liệu báo cáo
+  - **Lê Văn Bình** (`@Vanbinh06`) — Phát triển chức năng & Kiểm thử
+  - **Trương Quốc Anh** (`@quocanh169206`) — Phát triển chức năng & Giao diện người dùng
+  - **Trương Công Khai** (`congkhai23062k5@gmail.com`) — Phân tích nghiệp vụ & Tài liệu báo cáo
+  - **Hoàng Hải Anh** (`ucanzero9@gmail.com`) — Phân tích nghiệp vụ & Tài liệu báo cáo
