@@ -55,6 +55,21 @@ async function findByEmail(email) {
   return rows[0] || null;
 }
 
+async function findByIdForSession(id_tai_khoan) {
+  const [rows] = await db.query(
+    `SELECT tk.id_tai_khoan, tk.email, tk.trang_thai,
+            vt.ma_vai_tro, vt.ten_vai_tro,
+            hs.ma_sinh_vien, hs.ho_ten, hs.lop_sinh_hoat
+     FROM TB_TAI_KHOAN tk
+     JOIN TB_VAI_TRO vt ON tk.id_vai_tro = vt.id_vai_tro
+     LEFT JOIN TB_HO_SO_SINH_VIEN hs ON tk.id_tai_khoan = hs.id_tai_khoan
+     WHERE tk.id_tai_khoan = ?
+     LIMIT 1`,
+    [id_tai_khoan]
+  );
+  return rows[0] || null;
+}
+
 async function createStudentAccount({
   email,
   password,
@@ -380,6 +395,7 @@ module.exports = {
   SEED_BCRYPT_HASH,
   hashPassword,
   findByEmail,
+  findByIdForSession,
   verifyPassword,
   createStudentAccount,
   recordFailedLogin,
