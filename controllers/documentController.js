@@ -125,14 +125,16 @@ exports.statsDetailApi = async (req, res) => {
 
 exports.showUploadForm = async (req, res) => {
   try {
-    const [courses, docTypes] = await Promise.all([
+    const [courses, docTypes, semesters] = await Promise.all([
       courseModel.getAllCourses(),
-      courseModel.getAllDocTypes()
+      courseModel.getAllDocTypes(),
+      courseModel.getAllSemesters()
     ]);
     res.render('documents/upload', {
       title: 'Đóng góp Tài liệu Học phần - UED DocShare',
       courses,
-      docTypes
+      docTypes,
+      semesters
     });
   } catch (err) {
     console.error(err);
@@ -148,11 +150,37 @@ exports.uploadDocument = async (req, res) => {
       return res.redirect('/documents/upload');
     }
 
-    const { tieu_de, id_hoc_phan, id_loai, mo_ta, tu_khoa } = req.body;
+    const {
+      tieu_de,
+      id_hoc_phan,
+      ma_hoc_phan_moi,
+      ten_hoc_phan_moi,
+      id_hoc_ky_moi,
+      so_tin_chi_moi,
+      id_loai,
+      mo_ta,
+      tu_khoa
+    } = req.body;
+
     if (!tieu_de || !tieu_de.trim() || !id_hoc_phan || !id_loai) {
       cleanupUploadedFile(req.file);
       req.session.flashError = 'Vui lòng nhập tiêu đề, chọn học phần và loại tài liệu.';
       return res.redirect('/documents/upload');
+    }
+
+    let resolvedCourseId = id_hoc_phan;
+    if (id_hoc_phan === '__OTHER__') {
+      if (!ten_hoc_phan_moi || !ten_hoc_phan_moi.trim()) {
+        cleanupUploadedFile(req.file);
+        req.session.flashError = 'Vui lòng nhập tên học phần mới khi chọn "Học phần khác".';
+        return res.redirect('/documents/upload');
+      }
+      resolvedCourseId = await courseModel.findOrCreateCourse({
+        ma_hoc_phan: ma_hoc_phan_moi,
+        ten_hoc_phan: ten_hoc_phan_moi,
+        id_hoc_ky: id_hoc_ky_moi,
+        so_tin_chi: so_tin_chi_moi
+      });
     }
 
     const ext = path.extname(req.file.originalname).replace('.', '').toUpperCase() || 'FILE';
@@ -161,7 +189,7 @@ exports.uploadDocument = async (req, res) => {
     const isStaff = role === 'ADMIN' || role === 'MODERATOR';
 
     const created = await documentModel.createDocument({
-      id_hoc_phan,
+      id_hoc_phan: resolvedCourseId,
       id_loai,
       id_nguoi_dang: req.session.user.id_tai_khoan,
       isStaff,
