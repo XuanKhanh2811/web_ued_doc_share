@@ -169,8 +169,11 @@
                     <% } %>
                   </td>
                   <td>
-                    <span class="badge <%= u.trang_thai === 'ACTIVE' ? 'bg-success' : 'bg-secondary' %>"><%= u.trang_thai %></span>
-                    <% if (u.so_lan_sai >= 3) { %>
+                    <% const isTempLocked = u.khoa_den_luc && new Date(u.khoa_den_luc) > new Date(); %>
+                    <span class="badge <%= u.trang_thai === 'ACTIVE' ? (isTempLocked ? 'bg-warning text-dark' : 'bg-success') : 'bg-secondary' %>">
+                      <%= u.trang_thai === 'ACTIVE' && isTempLocked ? 'TEMP LOCK' : u.trang_thai %>
+                    </span>
+                    <% if (u.so_lan_sai >= 1) { %>
                       <div class="text-danger" style="font-size: 0.72rem;">Sai MK: <%= u.so_lan_sai %> lần</div>
                     <% } %>
                   </td>
@@ -184,10 +187,11 @@
                       <i class="bi bi-clock-history"></i> Lịch sử
                     </button>
                     <% if (Number(u.id_tai_khoan) !== Number(currentUser.id_tai_khoan)) { %>
+                      <% const unlockAction = (u.trang_thai === 'LOCKED' || (u.khoa_den_luc && new Date(u.khoa_den_luc) > new Date())); %>
                       <form action="/admin/users/<%= u.id_tai_khoan %>/status" method="POST" class="d-inline">
-                        <input type="hidden" name="trang_thai" value="<%= u.trang_thai === 'ACTIVE' ? 'LOCKED' : 'ACTIVE' %>">
-                        <button type="submit" class="btn btn-sm <%= u.trang_thai === 'ACTIVE' ? 'btn-outline-warning text-dark' : 'btn-outline-success' %>" title="<%= u.trang_thai === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa' %>">
-                          <i class="bi <%= u.trang_thai === 'ACTIVE' ? 'bi-lock' : 'bi-unlock' %>"></i>
+                        <input type="hidden" name="trang_thai" value="<%= unlockAction ? 'ACTIVE' : 'LOCKED' %>">
+                        <button type="submit" class="btn btn-sm <%= unlockAction ? 'btn-outline-success' : 'btn-outline-warning text-dark' %>" title="<%= unlockAction ? 'Mở khóa & reset số lần sai MK' : 'Khóa tài khoản' %>">
+                          <i class="bi <%= unlockAction ? 'bi-unlock' : 'bi-lock' %>"></i>
                         </button>
                       </form>
                       <button

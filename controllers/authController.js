@@ -27,8 +27,10 @@ exports.login = async (req, res) => {
     }
 
     if (user.khoa_den_luc && new Date(user.khoa_den_luc) > new Date()) {
-      const unlockTime = new Date(user.khoa_den_luc).toLocaleTimeString('vi-VN');
-      req.session.flashError = `Tài khoản tạm thời bị khóa do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau ${unlockTime}.`;
+      const unlockTime = new Date(user.khoa_den_luc).toLocaleTimeString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh'
+      });
+      req.session.flashError = `Tài khoản tạm thời bị khóa do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau ${unlockTime} (giờ VN).`;
       return res.redirect('/login');
     }
 
