@@ -440,6 +440,7 @@
   }
 
   function renderMembers(data) {
+    const allMembers = data.allMembers || data.topContributors || [];
     const roleCards = (data.byRole || []).map((r) => {
       const cls = r.ma_vai_tro === 'ADMIN' ? 'bg-danger bg-opacity-10 text-danger' : (r.ma_vai_tro === 'MODERATOR' ? 'bg-warning bg-opacity-25 text-dark' : 'bg-primary bg-opacity-10 text-primary');
       return (
@@ -451,29 +452,69 @@
     }).join('');
 
     const classBadges = (data.byClass || []).map((c) => (
-      '<span class="badge bg-light text-dark border px-2 py-2">' + esc(c.lop_sinh_hoat) + ': <strong>' + c.so_luong + '</strong></span>'
+      '<button type="button" class="btn btn-sm btn-light border px-2 py-1 class-filter-btn fw-normal" data-class="' + esc(c.lop_sinh_hoat) + '">' +
+        esc(c.lop_sinh_hoat) + ': <strong>' + c.so_luong + '</strong>' +
+      '</button>'
     )).join(' ');
-
-    const contribRows = (data.topContributors || []).map((u, idx) => {
-      const roleCls = u.ma_vai_tro === 'ADMIN' ? 'bg-danger' : (u.ma_vai_tro === 'MODERATOR' ? 'bg-warning text-dark' : 'bg-primary');
-      return (
-        '<tr>' +
-          '<td class="text-center fw-bold text-muted">#' + (idx + 1) + '</td>' +
-          '<td><div class="fw-semibold">' + esc(u.ho_ten) + '</div><div class="text-muted" style="font-size: 0.78rem;">' + esc(u.lop_sinh_hoat || 'UED') + '</div></td>' +
-          '<td><span class="badge ' + roleCls + '">' + esc(u.ten_vai_tro) + '</span></td>' +
-          '<td class="text-center fw-bold text-primary">' + u.so_tai_lieu + '</td>' +
-          '<td class="text-end">' + u.tong_luot_tai + '</td>' +
-        '</tr>'
-      );
-    }).join('');
 
     bodyEl.innerHTML =
       '<div class="row g-2 mb-3">' + roleCards + '</div>' +
-      '<div class="mb-3"><h6 class="fw-bold small text-uppercase text-muted mb-2">Phân bố theo lớp sinh hoạt</h6><div class="d-flex flex-wrap gap-2">' + classBadges + '</div></div>' +
-      '<h6 class="fw-bold small text-uppercase text-muted mb-2">Top thành viên đóng góp học liệu</h6>' +
-      '<div class="table-responsive"><table class="table table-sm table-hover align-middle small mb-0"><thead class="table-light"><tr><th class="text-center">#</th><th>Thành viên</th><th>Vai trò</th><th class="text-center">Tài liệu</th><th class="text-end">Lượt tải nhận được</th></tr></thead><tbody>' +
-        (contribRows || '<tr><td colspan="5" class="text-center text-muted py-3">Chưa có dữ liệu thành viên.</td></tr>') +
-      '</tbody></table></div>';
+      '<div class="mb-3">' +
+        '<div class="d-flex justify-content-between align-items-center mb-2">' +
+          '<h6 class="fw-bold small text-uppercase text-muted mb-0">Phân bố theo lớp sinh hoạt <span class="fw-normal text-lowercase">(bấm để xem thành viên)</span></h6>' +
+          '<button type="button" class="btn btn-link btn-sm py-0 px-1 d-none" id="btnResetClassFilter">Xem top đóng góp</button>' +
+        '</div>' +
+        '<div class="d-flex flex-wrap gap-2">' + classBadges + '</div>' +
+      '</div>' +
+      '<h6 class="fw-bold small text-uppercase text-muted mb-2" id="membersListTitle">Top thành viên đóng góp học liệu</h6>' +
+      '<div class="table-responsive"><table class="table table-sm table-hover align-middle small mb-0"><thead class="table-light"><tr><th class="text-center">#</th><th>Thành viên</th><th>Vai trò</th><th class="text-center">Tài liệu</th><th class="text-end">Lượt tải nhận được</th></tr></thead><tbody id="membersListTbody"></tbody></table></div>';
+
+    const listTitle = document.getElementById('membersListTitle');
+    const tbody = document.getElementById('membersListTbody');
+    const resetBtn = document.getElementById('btnResetClassFilter');
+
+    function drawMembers(selectedClass) {
+      const rows = selectedClass
+        ? allMembers.filter((u) => (u.lop_sinh_hoat || 'Khác') === selectedClass)
+        : (data.topContributors || []);
+
+      if (selectedClass) {
+        listTitle.textContent = 'Thành viên lớp ' + selectedClass + ' (' + rows.length + ')';
+        resetBtn.classList.remove('d-none');
+      } else {
+        listTitle.textContent = 'Top thành viên đóng góp học liệu';
+        resetBtn.classList.add('d-none');
+      }
+
+      tbody.innerHTML = rows.map((u, idx) => {
+        const roleCls = u.ma_vai_tro === 'ADMIN' ? 'bg-danger' : (u.ma_vai_tro === 'MODERATOR' ? 'bg-warning text-dark' : 'bg-primary');
+        return (
+          '<tr>' +
+            '<td class="text-center fw-bold text-muted">#' + (idx + 1) + '</td>' +
+            '<td><div class="fw-semibold">' + esc(u.ho_ten) + '</div><div class="text-muted" style="font-size: 0.78rem;">' + esc(u.lop_sinh_hoat || 'UED') + '</div></td>' +
+            '<td><span class="badge ' + roleCls + '">' + esc(u.ten_vai_tro) + '</span></td>' +
+            '<td class="text-center fw-bold text-primary">' + u.so_tai_lieu + '</td>' +
+            '<td class="text-end">' + u.tong_luot_tai + '</td>' +
+          '</tr>'
+        );
+      }).join('') || '<tr><td colspan="5" class="text-center text-muted py-3">Chưa có thành viên nào trong lớp này.</td></tr>';
+
+      bodyEl.querySelectorAll('.class-filter-btn').forEach((b) => {
+        const active = selectedClass && b.dataset.class === selectedClass;
+        b.classList.toggle('btn-primary', Boolean(active));
+        b.classList.toggle('text-white', Boolean(active));
+        b.classList.toggle('btn-light', !active);
+      });
+    }
+
+    drawMembers('');
+    bodyEl.querySelectorAll('.class-filter-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        const isAlreadyActive = b.classList.contains('btn-primary');
+        drawMembers(isAlreadyActive ? '' : b.dataset.class);
+      });
+    });
+    resetBtn.addEventListener('click', () => drawMembers(''));
 
     footerActionEl.innerHTML = '<a href="/documents/upload" class="btn btn-outline-primary btn-sm"><i class="bi bi-cloud-arrow-up me-1"></i>Đóng góp tài liệu mới</a>';
   }

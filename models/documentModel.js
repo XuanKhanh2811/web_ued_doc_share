@@ -613,7 +613,7 @@ async function getPublicStatsDetail(type) {
     );
     const [topContributors] = await db.query(
       `SELECT COALESCE(hs.ho_ten, 'Thành viên UED') AS ho_ten,
-              hs.lop_sinh_hoat,
+              COALESCE(NULLIF(hs.lop_sinh_hoat, ''), 'Khác') AS lop_sinh_hoat,
               vt.ma_vai_tro,
               vt.ten_vai_tro,
               COUNT(tl.id_tai_lieu) AS so_tai_lieu,
@@ -624,13 +624,13 @@ async function getPublicStatsDetail(type) {
        LEFT JOIN TB_HO_SO_SINH_VIEN hs ON tk.id_tai_khoan = hs.id_tai_khoan
        LEFT JOIN TB_TAI_LIEU tl ON tl.id_nguoi_dang = tk.id_tai_khoan AND tl.trang_thai_duyet = 'APPROVED'
        GROUP BY tk.id_tai_khoan, hs.ho_ten, hs.lop_sinh_hoat, vt.ma_vai_tro, vt.ten_vai_tro
-       ORDER BY so_tai_lieu DESC, tong_luot_tai DESC, tk.id_tai_khoan ASC
-       LIMIT 10`
+       ORDER BY so_tai_lieu DESC, tong_luot_tai DESC, tk.id_tai_khoan ASC`
     );
     return {
       byRole,
       byClass,
-      topContributors
+      topContributors: topContributors.slice(0, 10),
+      allMembers: topContributors
     };
   }
 
